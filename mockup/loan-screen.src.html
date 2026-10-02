@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตัวอย่างหน้ายืม-คืน — ระบบห้องสมุดมีชีวิตในฝัน</title>
+<!-- ไฟล์นี้สร้างจาก mockup/loan-screen.src.html ด้วย node scripts/build-mockup.js — อย่าแก้ loan-screen.html ด้วยมือ -->
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #fff; --ink: #1d2733; --muted: #66727f; --line: #dfe4ea;
+    --ok: #1b8a3a; --ok-bg: #e5f6ea; --warn: #9a5b00; --warn-bg: #fff3d6; --bad: #b3261e; --bad-bg: #fde7e5;
+    --info: #1a5fb4; --info-bg: #e4eefb; --brand: #0b6e6e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Sarabun','Noto Sans Thai','Leelawadee UI',Tahoma,sans-serif; font-size: 18px; line-height: 1.45; }
+  header { background: var(--brand); color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 22px; margin: 0; font-weight: 700; flex: 1; min-width: 220px; }
+  header .school { opacity: .85; font-size: 15px; font-weight: 400; display: block; }
+  .pill { border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 15px; cursor: pointer; background: #fff; color: var(--ok); font-weight: 600; }
+  .pill.off { color: var(--warn); background: var(--warn-bg); }
+  .banner-mock { background: #2b2b2b; color: #ffd54f; text-align: center; font-size: 14px; padding: 4px 10px; }
+  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; padding: 16px 20px; max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); padding: 12px; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 17px; color: var(--muted); font-weight: 600; }
+
+  .steps { display: flex; gap: 8px; margin-bottom: 14px; }
+  .step { flex: 1; min-width: 0; text-align: center; padding: 8px 4px; border-radius: 10px; background: #e9edf1; color: var(--muted); font-size: 15px; }
+  .step b { display: block; font-size: 20px; }
+  .step.now { background: var(--brand); color: #fff; }
+  .step.done { background: var(--ok-bg); color: var(--ok); }
+
+  .scan { display: flex; gap: 8px; }
+  .scan input { flex: 1; min-width: 0; font: inherit; font-size: 26px; padding: 14px 16px; border: 3px solid var(--brand); border-radius: 12px; letter-spacing: 1px; }
+  .scan input:focus { outline: none; box-shadow: 0 0 0 4px rgba(11,110,110,.2); }
+  .btn { font: inherit; font-size: 18px; border: 0; border-radius: 12px; padding: 0 18px; background: var(--brand); color: #fff; cursor: pointer; min-height: 56px; }
+  .btn.alt { background: #e9edf1; color: var(--ink); }
+  .hint { color: var(--muted); font-size: 15px; margin: 8px 2px 0; }
+
+  .msg { margin-top: 14px; border-radius: 12px; padding: 14px 16px; font-size: 22px; font-weight: 700; display: flex; gap: 12px; align-items: center; }
+  .msg small { display: block; font-size: 16px; font-weight: 400; }
+  .msg .ico { font-size: 34px; line-height: 1; }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .msg.warn { background: var(--warn-bg); color: var(--warn); }
+  .msg.bad { background: var(--bad-bg); color: var(--bad); }
+  .msg.info { background: var(--info-bg); color: var(--info); }
+
+  .countdown { margin-top: 12px; display: none; }
+  .countdown.on { display: block; }
+  .bar { height: 10px; background: #e9edf1; border-radius: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--brand); width: 100%; }
+  .countdown .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; color: var(--muted); font-size: 15px; }
+
+  ul.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  li.item { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+  li.item .stripe { width: 14px; flex: none; }
+  li.item .body { padding: 8px 12px; flex: 1; min-width: 0; }
+  li.item .t { font-weight: 700; }
+  li.item .s { color: var(--muted); font-size: 15px; }
+  .tag { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+  .tag.borrow { background: var(--info-bg); color: var(--info); }
+  .tag.ret { background: var(--ok-bg); color: var(--ok); }
+  .tag.late { background: var(--warn-bg); color: var(--warn); }
+  .empty { color: var(--muted); text-align: center; padding: 18px 0; }
+
+  .who { display: flex; gap: 14px; align-items: center; }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; background: #cfe8e8; color: var(--brand); display: grid; place-items: center; font-size: 28px; font-weight: 700; flex: none; }
+  .who .n { font-size: 22px; font-weight: 700; }
+  .who .c { color: var(--muted); }
+  .quota { margin: 12px 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .slot { width: 34px; height: 44px; border-radius: 6px; border: 2px dashed #b7c0c9; }
+  .slot.used { background: var(--brand); border: 2px solid var(--brand); }
+  .slot.over { background: var(--warn); border: 2px solid var(--warn); }
+  .status-tag { display: inline-block; padding: 2px 12px; border-radius: 999px; font-weight: 700; font-size: 15px; }
+  .status-tag.ok { background: var(--ok-bg); color: var(--ok); }
+  .status-tag.bad { background: var(--bad-bg); color: var(--bad); }
+
+  details.demo { grid-column: 1 / -1; }
+  details.demo summary { cursor: pointer; font-weight: 700; color: var(--brand); }
+  .demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 10px; }
+  .demo-grid h3 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 15px; color: var(--muted); }
+  .demo-btn { text-align: left; font: inherit; font-size: 15px; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 6px 10px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+  .demo-btn:hover { border-color: var(--brand); }
+  .demo-btn .sw { width: 10px; align-self: stretch; border-radius: 3px; flex: none; }
+  .demo-btn small { display: block; color: var(--muted); font-size: 13px; }
+  .demo-actions { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="banner-mock">ตัวอย่างหน้าจอ (Mockup) — ข้อมูลทั้งหมดสมมติ ไม่ได้บันทึกลงระบบจริง</div>
+<header>
+  <h1><span class="school" id="school"></span>ยืม - คืนหนังสือ</h1>
+  <button class="pill" id="net" title="กดเพื่อลองสลับสถานะอินเทอร์เน็ต">● ออนไลน์</button>
+</header>
+
+<main>
+  <section class="card">
+    <div class="steps" id="steps"></div>
+    <div class="scan">
+      <input id="code" type="text" inputmode="none" autocomplete="off" autocapitalize="characters" spellcheck="false"
+             placeholder="สแกนบัตรนักเรียน หรือ หนังสือ ที่นี่" aria-label="ช่องสแกนรหัส">
+      <button class="btn alt" id="cam" title="ใช้กล้องมือถือสแกน (ในระบบจริง)">📷 กล้อง</button>
+    </div>
+    <p class="hint">ช่องเดียวใช้ได้ทุกอย่าง: สแกนบัตรนักเรียนก่อนแล้วสแกนหนังสือเพื่อ <b>ยืม</b> หรือสแกนหนังสืออย่างเดียวเพื่อ <b>คืน</b></p>
+    <div id="msg"></div>
+    <div class="countdown" id="cd">
+      <div class="bar"><i id="cdbar"></i></div>
+      <div class="row"><span id="cdtext"></span><button class="btn" id="done" style="min-height:44px">เสร็จแล้ว คนถัดไป</button></div>
+    </div>
+    <h2 style="margin-top:18px">รายการครั้งนี้</h2>
+    <ul class="items" id="items"></ul>
+  </section>
+
+  <section class="card" id="memberCard"></section>
+
+  <details class="card demo">
+    <summary>🧪 สำหรับทดลอง — กดแทนการสแกน (ในระบบจริงไม่มีส่วนนี้)</summary>
+    <div class="demo-grid" id="demo"></div>
+  </details>
+</main>
+
+<script>
+const DB = /*__DB__*/null;
+
+/* ---------- รหัสบาร์โค้ด (ตรงกับ src/Barcode.js) ---------- */
+function cv(ch) { const c = ch.charCodeAt(0); if (c >= 48 && c <= 57) return c - 48; if (c >= 65 && c <= 90) return c - 55; return -1; }
+function checkDigit(body) { let s = 0; for (let i = 0; i < body.length; i++) s += cv(body[i]) * (i % 2 === 0 ? 3 : 1); return (10 - s % 10) % 10; }
+function parseCode(raw) {
+  const s = String(raw).trim().toUpperCase();
+  if (!/^[BM][A-Z]{3}\d{7}\d$/.test(s)) return null;
+  if (checkDigit(s.slice(0, 11)) !== Number(s[11])) return null;
+  return { type: s[0], school: s.slice(1, 4), code: s };
+}
+
+/* ---------- ข้อมูล ---------- */
+const S = DB.settings;
+const DAY = 86400000;
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const addDays = n => new Date(today.getTime() + n * DAY);
+const fmt = d => d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+const members = Object.fromEntries(DB.members.map(m => [m.id, m]));
+const copies = Object.fromEntries(DB.copies.map(c => [c.id, c]));
+let loans = DB.loans.map(l => ({ copy: l.copy, member: l.member, due: addDays(l.dueDays) }));
+let pending = 0;      // รายการที่รอส่งตอนออฟไลน์
+let online = true;
+
+function groupOf(m) {
+  if (m.type !== 'นักเรียน') return 'staff';
+  if (m.cls.startsWith('อ.')) return 'kindergarten';
+  const n = Number((m.cls.match(/\d/) || [0])[0]);
+  return n <= 3 ? 'p1_3' : 'p4_6';
+}
+const rule = (m, k) => Number(S[k + '_' + groupOf(m)]);
+const loansOf = id => loans.filter(l => l.member === id);
+const overdueOf = id => loansOf(id).filter(l => l.due < today);
+const bookOf = c => DB.books[c.book];
+const colorOf = b => S['color_' + b.dewey] || '#9E9E9E';
+
+/* ---------- สถานะหน้าจอ ---------- */
+let member = null;   // สมาชิกที่กำลังทำรายการ
+let items = [];      // [{kind:'borrow'|'return', copy, due?, lateDays?}]
+let timer = null, timerStart = 0;
+let message = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function say(kind, icon, text, sub) { message = { kind, icon, text, sub }; }
+
+function scan(raw) {
+  const p = parseCode(raw);
+  if (!raw.trim()) return;
+  if (!p) { say('bad', '✖', 'อ่านรหัสไม่ได้', 'ลองสแกนใหม่อีกครั้ง หรือพิมพ์รหัสให้ครบ 12 ตัว'); return render(); }
+  if (p.school !== S.school_code) { say('bad', '✖', 'รหัสนี้ไม่ใช่ของโรงเรียนนี้', 'รหัสโรงเรียนในบาร์โค้ดไม่ตรงกับที่ตั้งไว้'); return render(); }
+  if (p.type === 'M') return scanMember(p.code);
+  return scanCopy(p.code);
+}
+
+function scanMember(id) {
+  const m = members[id];
+  if (!m) { say('bad', '✖', 'ไม่พบสมาชิกคนนี้', 'ให้ครูตรวจสอบรหัสบัตรในทะเบียนสมาชิก'); return render(); }
+  member = m; items = [];
+  if (m.status !== 'ปกติ') say('bad', '⛔', m.nick + ' ถูกระงับสิทธิ์ยืม', 'ยังคืนหนังสือได้ แต่ยืมเล่มใหม่ไม่ได้ — ให้ครูแก้ไขสถานะ');
+  else if (overdueOf(id).length && S.suspend_when_overdue === 'true') say('warn', '⏰', 'สวัสดี ' + m.nick + ' — มีเล่มเกินกำหนด', 'ต้องคืนเล่มที่เกินกำหนดก่อน จึงจะยืมเล่มใหม่ได้');
+  else say('ok', '👋', 'สวัสดี ' + m.nick, 'สแกนหนังสือที่ต้องการยืมได้เลย');
+  stopTimer(); render();
+}
+
+function scanCopy(id) {
+  const c = copies[id];
+  if (!c) { say('bad', '✖', 'ไม่พบหนังสือเล่มนี้ในระบบ', 'สติกเกอร์อาจยังไม่ได้ลงทะเบียน'); return render(); }
+  const b = bookOf(c);
+  const out = loans.find(l => l.copy === id);
+
+  if (out) {                                   // เล่มที่ถูกยืมอยู่ → คืน
+    loans = loans.filter(l => l !== out);
+    c.status = 'พร้อมยืม';
+    const late = Math.max(0, Math.round((today - out.due) / DAY));
+    items.unshift({ kind: 'return', copy: c, lateDays: late });
+    const who = members[out.member];
+    const other = member && member.id !== out.member ? ' (ยืมโดย ' + who.nick + ')' : '';
+    if (late) say('warn', '↩', 'คืนแล้ว — ช้าไป ' + late + ' วัน', b.title + other + ' · ไม่มีค่าปรับ ขอบคุณที่นำมาคืนนะ');
+    else say('ok', '↩', 'คืนแล้ว', b.title + other);
+    return finishScan();
+  }
+  if (!member) { say('warn', '👆', 'สแกนบัตรนักเรียนก่อนนะ', 'เล่มนี้ยังไม่ได้ถูกยืม — ต้องรู้ก่อนว่าใครยืม'); return render(); }
+
+  if (c.status === 'ซ่อม') { say('bad', '🔧', 'เล่มนี้ส่งซ่อมอยู่', 'ยืมไม่ได้ในตอนนี้ — ' + b.title); return render(); }
+  if (c.status !== 'พร้อมยืม') { say('bad', '✖', 'เล่มนี้ยืมไม่ได้ (' + c.status + ')', b.title); return render(); }
+  if (b.dewey === 'อ') { say('bad', '📖', 'หนังสืออ้างอิง อ่านในห้องสมุดเท่านั้น', 'ห้ามยืมออก — ' + b.title); return render(); }
+  if (member.status !== 'ปกติ') { say('bad', '⛔', member.nick + ' ถูกระงับสิทธิ์ยืม', 'ให้ครูแก้ไขสถานะก่อน'); return render(); }
+  if (overdueOf(member.id).length && S.suspend_when_overdue === 'true') { say('warn', '⏰', 'ยังมีเล่มเกินกำหนด', 'คืนเล่มที่เกินกำหนดก่อน แล้วจึงยืมเล่มใหม่ได้'); return render(); }
+  const max = rule(member, 'loan_max_items');
+  if (loansOf(member.id).length >= max) { say('bad', '✋', 'ยืมครบ ' + max + ' เล่มแล้ว', 'คืนเล่มเดิมก่อน จึงยืมเล่มใหม่ได้'); return render(); }
+
+  const due = addDays(rule(member, 'loan_days'));
+  loans.push({ copy: id, member: member.id, due });
+  c.status = 'ถูกยืม';
+  items.unshift({ kind: 'borrow', copy: c, due });
+  say('ok', '✔', 'ยืมสำเร็จ — คืนภายใน ' + fmt(due), b.title);
+  finishScan();
+}
+
+function finishScan() { if (!online) pending++; startTimer(); render(); }
+
+/* ---------- ยืนยันอัตโนมัติ ---------- */
+const AUTO = Number(S.auto_confirm_seconds) * 1000;
+function startTimer() {
+  stopTimer(); timerStart = Date.now();
+  timer = setInterval(tick, 100);
+}
+function stopTimer() { if (timer) clearInterval(timer); timer = null; }
+function tick() {
+  const left = AUTO - (Date.now() - timerStart);
+  if (left <= 0) return finishSession(true);
+  $('cdbar').style.width = (left / AUTO * 100) + '%';
+  $('cdtext').textContent = 'บันทึกอัตโนมัติใน ' + Math.ceil(left / 1000) + ' วินาที — สแกนเล่มต่อไปได้เลย';
+}
+function finishSession(auto) {
+  stopTimer();
+  const n = items.length, who = member ? member.nick : '';
+  member = null; items = [];
+  say('info', '💾', 'บันทึกเรียบร้อย' + (n ? ' ' + n + ' รายการ' : ''), (online ? '' : 'เก็บไว้ในเครื่องแล้ว จะส่งขึ้นระบบเมื่อมีอินเทอร์เน็ต · ') + 'พร้อมรับคนถัดไป');
+  render();
+}
+
+/* ---------- วาดหน้าจอ ---------- */
+function render() {
+  $('school').textContent = S.school_name;
+  const step = !member && !items.length ? 1 : items.length ? 3 : 2;
+  const names = ['สแกนบัตรนักเรียน', 'สแกนหนังสือ', 'เสร็จ'];
+  $('steps').innerHTML = names.map((n, i) =>
+    '<div class="step ' + (i + 1 < step ? 'done' : i + 1 === step ? 'now' : '') + '"><b>' + (i + 1 < step ? '✓' : i + 1) + '</b>' + n + '</div>').join('');
+
+  $('msg').innerHTML = message ? '<div class="msg ' + message.kind + '" role="status"><span class="ico">' + message.icon + '</span><div>' +
+    esc(message.text) + (message.sub ? '<small>' + esc(message.sub) + '</small>' : '') + '</div></div>' : '';
+
+  $('cd').classList.toggle('on', !!timer);
+
+  $('items').innerHTML = items.length ? items.map(it => {
+    const b = bookOf(it.copy);
+    const tag = it.kind === 'borrow' ? '<span class="tag borrow">ยืม</span> คืนภายใน ' + fmt(it.due)
+      : it.lateDays ? '<span class="tag late">คืนช้า ' + it.lateDays + ' วัน</span>' : '<span class="tag ret">คืนแล้ว</span>';
+    return '<li class="item"><span class="stripe" style="background:' + colorOf(b) + '"></span><div class="body"><div class="t">' + esc(b.title) +
+      '</div><div class="s">' + esc(b.call) + ' · ' + tag + '</div></div></li>';
+  }).join('') : '<li class="empty">ยังไม่มีรายการ</li>';
+
+  renderMember();
+  renderNet();
+}
+
+function renderMember() {
+  const el = $('memberCard');
+  if (!member) {
+    el.innerHTML = '<h2>ผู้ยืม</h2><div class="empty">ยังไม่ได้สแกนบัตร<br>สแกนบัตรนักเรียนเพื่อดูว่ายืมอะไรอยู่<br><small>(ถ้าแค่คืนหนังสือ ไม่ต้องสแกนบัตร)</small></div>';
+    return;
+  }
+  const m = member, mine = loansOf(m.id), max = rule(m, 'loan_max_items');
+  const slots = Array.from({ length: max }, (_, i) => {
+    const l = mine[i]; return '<span class="slot ' + (l ? (l.due < today ? 'over' : 'used') : '') + '"></span>';
+  }).join('');
+  const rows = mine.map(l => {
+    const b = bookOf(copies[l.copy]), late = Math.round((today - l.due) / DAY);
+    return '<li class="item"><span class="stripe" style="background:' + colorOf(b) + '"></span><div class="body"><div class="t">' + esc(b.title) +
+      '</div><div class="s">' + (late > 0 ? '<span class="tag late">เกินกำหนด ' + late + ' วัน</span>' : 'คืนภายใน ' + fmt(l.due)) + '</div></div></li>';
+  }).join('');
+  el.innerHTML = '<h2>ผู้ยืม</h2><div class="who"><div class="avatar">' + esc(m.nick.charAt(0)) + '</div><div><div class="n">' + esc(m.name) +
+    '</div><div class="c">' + esc(m.nick ? 'ชื่อเล่น ' + m.nick + ' · ' : '') + esc(m.cls || m.type) + '</div>' +
+    '<span class="status-tag ' + (m.status === 'ปกติ' ? 'ok' : 'bad') + '">' + esc(m.status) + '</span></div></div>' +
+    '<div class="quota"><b>ยืมอยู่ ' + mine.length + ' / ' + max + ' เล่ม</b>' + slots + '</div>' +
+    '<ul class="items">' + (rows || '<li class="empty">ตอนนี้ไม่มีเล่มที่ยืมอยู่</li>') + '</ul>' +
+    '<p class="hint">ยืมได้ครั้งละ ' + rule(m, 'loan_days') + ' วัน · ค่าปรับ ' + (Number(S.fine_per_day) ? S.fine_per_day + ' บาท/วัน' : 'ไม่มี') + '</p>';
+}
+
+function renderNet() {
+  const b = $('net');
+  b.className = 'pill' + (online ? '' : ' off');
+  b.textContent = online ? '● ออนไลน์' : '● ออฟไลน์ — เก็บในเครื่อง' + (pending ? ' (รอส่ง ' + pending + ')' : '');
+}
+
+/* ---------- ส่วนทดลอง ---------- */
+function buildDemo() {
+  const parts = ['<h3>บัตรนักเรียน / ครู</h3>'];
+  DB.members.forEach(m => parts.push(btn(m.id, m.name, m.cls || m.type, m.status !== 'ปกติ' ? m.status : '', '#0b6e6e')));
+  parts.push('<h3>หนังสือที่พร้อมยืม</h3>');
+  const seen = new Set();
+  DB.copies.filter(c => c.status === 'พร้อมยืม').forEach(c => {
+    const b = bookOf(c); if (seen.has(b.dewey) || b.dewey === 'อ' || seen.size >= 8) return; seen.add(b.dewey);
+    parts.push(btn(c.id, b.title, 'หมวด ' + b.dewey, '', colorOf(b)));
+  });
+  parts.push('<h3>กรณีพิเศษ</h3>');
+  const act = loans.map(l => l.copy);
+  act.slice(0, 2).forEach(id => parts.push(btn(id, bookOf(copies[id]).title, 'ถูกยืมอยู่ → ทดลองคืน', '', colorOf(bookOf(copies[id])))));
+  const rep = DB.copies.find(c => c.status === 'ซ่อม'); if (rep) parts.push(btn(rep.id, bookOf(rep).title, 'ส่งซ่อม', '', colorOf(bookOf(rep))));
+  const ref = DB.copies.find(c => bookOf(c).dewey === 'อ'); if (ref) parts.push(btn(ref.id, bookOf(ref).title, 'หนังสืออ้างอิง', '', colorOf(bookOf(ref))));
+  parts.push(btn('BXXX00000000', 'รหัสมั่ว', 'ทดลองอ่านไม่ออก', '', '#999'));
+  parts.push('<div class="demo-actions"><button class="btn alt" id="reset">รีเซ็ตข้อมูลทดลองทั้งหมด</button></div>');
+  $('demo').innerHTML = parts.join('');
+  $('demo').querySelectorAll('.demo-btn').forEach(b => b.onclick = () => { scan(b.dataset.code); $('code').focus(); });
+  $('reset').onclick = () => location.reload();
+}
+function btn(code, t, s, flag, color) {
+  return '<button class="demo-btn" data-code="' + code + '"><span class="sw" style="background:' + color + '"></span><span>' + esc(t) +
+    '<small>' + esc(s) + (flag ? ' · ' + esc(flag) : '') + '</small></span></button>';
+}
+
+/* ---------- เหตุการณ์ ---------- */
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') { scan(e.target.value); e.target.value = ''; } });
+$('done').onclick = () => finishSession(false);
+$('cam').onclick = () => { say('info', '📷', 'ในระบบจริง ปุ่มนี้จะเปิดกล้องมือถือ', 'ตอนนี้เป็นแค่ตัวอย่าง — ใช้ปุ่มทดลองด้านล่างแทน'); render(); };
+$('net').onclick = () => { online = !online; if (online && pending) { say('info', '☁', 'ส่งข้อมูลขึ้นระบบแล้ว ' + pending + ' รายการ', 'อินเทอร์เน็ตกลับมาแล้ว'); pending = 0; } render(); };
+document.addEventListener('click', e => { if (!e.target.closest('summary,button,details,a')) $('code').focus(); });
+
+buildDemo(); render(); $('code').focus();
+</script>
+</body>
+</html>

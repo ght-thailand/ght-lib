@@ -14,6 +14,11 @@ test('src/GeneratedData.js ตรงกับต้นทาง (รัน node 
   assert.equal(fs.readFileSync(target, 'utf8'), render());
 });
 
+test('mockup/loan-screen.html ตรงกับต้นทาง (รัน node scripts/build-mockup.js ถ้าไม่ตรง)', () => {
+  const m = require('../scripts/build-mockup.js');
+  assert.equal(fs.readFileSync(m.target, 'utf8'), m.render());
+});
+
 test('ข้อมูลตัวอย่าง: ขนาดตามแผน และมีหลายเล่มต่อชื่อเรื่อง', () => {
   assert.ok(seed.Copies.length >= 50, 'ต้องมีอย่างน้อย 50 เล่ม ได้ ' + seed.Copies.length);
   const perBook = {};

@@ -28,6 +28,7 @@
 npm test                          # รันเทสต์ (Node ล้วน ไม่ต้องติดตั้งแพ็กเกจ)
 node scripts/make-seed.js         # สร้างข้อมูลตัวอย่าง seed/sample-data.json
 node scripts/build-gas-data.js    # สร้าง src/GeneratedData.js (ต้องรันใหม่ทุกครั้งที่แก้ schema/settings/seed)
+node scripts/build-mockup.js      # สร้าง mockup/loan-screen.html จากเทมเพลต (แก้ที่ loan-screen.src.html เท่านั้น)
 clasp push                        # ส่งโค้ดใน src/ ขึ้น Apps Script
 ```
 
