@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "source": "docs/01-system-design.md ส่วน 4.2",
+  "tables": {
+    "Books": {
+      "description": "ระเบียนบรรณานุกรม หนึ่งแถวคือหนึ่งชื่อเรื่อง",
+      "key": "book_id",
+      "fields": [
+        { "name": "book_id", "type": "string", "required": true, "note": "เช่น BK00001" },
+        { "name": "isbn", "type": "string" },
+        { "name": "title", "type": "string", "required": true },
+        { "name": "title_alt", "type": "string" },
+        { "name": "author", "type": "string" },
+        { "name": "translator", "type": "string" },
+        { "name": "publisher", "type": "string" },
+        { "name": "pub_year", "type": "number" },
+        { "name": "edition", "type": "string" },
+        { "name": "pages", "type": "number" },
+        { "name": "dewey_class", "type": "string", "note": "000-900 หรือรหัสพิเศษ ด ย น รส อ" },
+        { "name": "dewey_full", "type": "string", "note": "เช่น 895.911" },
+        { "name": "author_code", "type": "string", "note": "เช่น ก123" },
+        { "name": "call_number", "type": "string", "note": "คำนวณจาก dewey_full + author_code + pub_year" },
+        { "name": "reading_level", "type": "string", "note": "เช่น ป.1-3" },
+        { "name": "cover_url", "type": "string" },
+        { "name": "keywords", "type": "string", "note": "คั่นด้วยจุลภาค" },
+        { "name": "summary", "type": "string" },
+        { "name": "created_at", "type": "date" }
+      ]
+    },
+    "Copies": {
+      "description": "ตัวเล่ม หนึ่งแถวคือหนึ่งเล่มจริงบนชั้น",
+      "key": "copy_id",
+      "fields": [
+        { "name": "copy_id", "type": "string", "required": true, "note": "รหัสบาร์โค้ด B..." },
+        { "name": "book_id", "type": "string", "required": true, "ref": "Books.book_id" },
+        { "name": "accession_no", "type": "string" },
+        { "name": "acquired_date", "type": "date" },
+        { "name": "source", "type": "enum", "values": ["ซื้อ", "บริจาค", "ได้รับจัดสรร"] },
+        { "name": "price", "type": "number" },
+        { "name": "status", "type": "enum", "required": true, "values": ["พร้อมยืม", "ถูกยืม", "จอง", "ซ่อม", "สูญหาย", "จำหน่ายออก"] },
+        { "name": "condition", "type": "enum", "values": ["ดี", "ชำรุดเล็กน้อย", "ชำรุดมาก"] },
+        { "name": "shelf", "type": "string" },
+        { "name": "note", "type": "string" }
+      ]
+    },
+    "Members": {
+      "description": "สมาชิก",
+      "key": "member_id",
+      "fields": [
+        { "name": "member_id", "type": "string", "required": true, "note": "รหัสบนบัตร M..." },
+        { "name": "member_type", "type": "enum", "required": true, "values": ["นักเรียน", "ครู", "บุคลากร", "ชุมชน"] },
+        { "name": "student_code", "type": "string" },
+        { "name": "prefix", "type": "string" },
+        { "name": "first_name", "type": "string", "required": true },
+        { "name": "last_name", "type": "string" },
+        { "name": "nickname", "type": "string" },
+        { "name": "class_level", "type": "enum", "values": ["อ.1", "อ.2", "อ.3", "ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6"] },
+        { "name": "room", "type": "string" },
+        { "name": "photo_url", "type": "string" },
+        { "name": "status", "type": "enum", "required": true, "values": ["ปกติ", "ระงับสิทธิ์", "จบการศึกษา", "ย้ายออก"] },
+        { "name": "joined_date", "type": "date" },
+        { "name": "guardian_contact", "type": "string" }
+      ]
+    },
+    "Loans": {
+      "description": "ธุรกรรมยืม-คืน เขียนเพิ่มอย่างเดียว ไม่ลบ",
+      "key": "loan_id",
+      "appendOnly": true,
+      "fields": [
+        { "name": "loan_id", "type": "string", "required": true },
+        { "name": "copy_id", "type": "string", "required": true, "ref": "Copies.copy_id" },
+        { "name": "member_id", "type": "string", "required": true, "ref": "Members.member_id" },
+        { "name": "borrowed_at", "type": "datetime", "required": true },
+        { "name": "due_date", "type": "date", "required": true },
+        { "name": "returned_at", "type": "datetime", "note": "ว่างถ้ายังไม่คืน" },
+        { "name": "renew_count", "type": "number", "default": 0 },
+        { "name": "status", "type": "enum", "required": true, "values": ["ยืมอยู่", "คืนแล้ว", "เกินกำหนด", "สูญหาย"] },
+        { "name": "fine", "type": "number", "default": 0 },
+        { "name": "handled_by", "type": "string" },
+        { "name": "device", "type": "string" }
+      ]
+    },
+    "Settings": {
+      "description": "ค่าตั้งค่าของโรงเรียน แบบคีย์/ค่า",
+      "key": "key",
+      "fields": [
+        { "name": "key", "type": "string", "required": true },
+        { "name": "value", "type": "string" },
+        { "name": "description", "type": "string" }
+      ]
+    },
+    "Reading_Log": {
+      "description": "บันทึกการอ่าน (ส่วนที่ 8) — ฟิลด์เกินจากเอกสารเป็นข้อเสนอ รอยืนยัน",
+      "key": "log_id",
+      "fields": [
+        { "name": "log_id", "type": "string", "required": true, "note": "เสนอเพิ่ม: คีย์หลัก" },
+        { "name": "member_id", "type": "string", "required": true, "ref": "Members.member_id" },
+        { "name": "book_id", "type": "string", "required": true, "ref": "Books.book_id" },
+        { "name": "finished_date", "type": "date" },
+        { "name": "rating", "type": "number", "note": "ดาว 1-5" },
+        { "name": "review", "type": "string" },
+        { "name": "approval_status", "type": "enum", "values": ["รออนุมัติ", "อนุมัติ", "ไม่อนุมัติ"] }
+      ]
+    },
+    "Activity_Log": {
+      "description": "บันทึกเหตุการณ์ระบบ — ฟิลด์เป็นข้อเสนอ รอยืนยัน",
+      "key": "log_id",
+      "appendOnly": true,
+      "fields": [
+        { "name": "log_id", "type": "string", "required": true },
+        { "name": "timestamp", "type": "datetime", "required": true },
+        { "name": "actor", "type": "string" },
+        { "name": "action", "type": "string", "required": true },
+        { "name": "target", "type": "string", "note": "เช่น Books:BK00001" },
+        { "name": "detail", "type": "string" }
+      ]
+    }
+  }
+}

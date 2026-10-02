@@ -1,0 +1,9 @@
+{
+  "name": "ght-lib",
+  "version": "0.0.1",
+  "private": true,
+  "description": "ระบบห้องสมุดมีชีวิตในฝัน — Global Hope Thailand",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  }
+}
