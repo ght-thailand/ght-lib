@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b6e6e">
+<title>ยืม-คืนหนังสือ — ระบบห้องสมุดมีชีวิตในฝัน</title>
+<link rel="manifest" href="manifest.webmanifest">
+<!-- ไฟล์นี้สร้างจาก app/app.src.html + app/core.js ด้วย node scripts/build-app.js — อย่าแก้ app.html ด้วยมือ -->
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #fff; --ink: #1d2733; --muted: #66727f; --line: #dfe4ea;
+    --ok: #1b8a3a; --ok-bg: #e5f6ea; --warn: #9a5b00; --warn-bg: #fff3d6; --bad: #b3261e; --bad-bg: #fde7e5;
+    --info: #1a5fb4; --info-bg: #e4eefb; --brand: #0b6e6e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Sarabun','Noto Sans Thai','Leelawadee UI',Tahoma,sans-serif; font-size: 18px; line-height: 1.45; }
+  header { background: var(--brand); color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 22px; margin: 0; font-weight: 700; flex: 1; min-width: 220px; }
+  header .school { opacity: .85; font-size: 15px; font-weight: 400; display: block; }
+  .pill { border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 15px; cursor: pointer; background: #fff; color: var(--ok); font-weight: 600; }
+  .pill.off { color: var(--warn); background: var(--warn-bg); }
+  .pill.bad { color: var(--bad); background: var(--bad-bg); }
+  .pill.wait { color: var(--muted); background: #e9edf1; }
+  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; padding: 16px 20px; max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); padding: 12px; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 17px; color: var(--muted); font-weight: 600; }
+
+  .steps { display: flex; gap: 8px; margin-bottom: 14px; }
+  .step { flex: 1; min-width: 0; text-align: center; padding: 8px 4px; border-radius: 10px; background: #e9edf1; color: var(--muted); font-size: 15px; }
+  .step b { display: block; font-size: 20px; }
+  .step.now { background: var(--brand); color: #fff; }
+  .step.done { background: var(--ok-bg); color: var(--ok); }
+
+  .scan { display: flex; gap: 8px; }
+  .scan input { flex: 1; min-width: 0; font: inherit; font-size: 26px; padding: 14px 16px; border: 3px solid var(--brand); border-radius: 12px; letter-spacing: 1px; }
+  .scan input:focus { outline: none; box-shadow: 0 0 0 4px rgba(11,110,110,.2); }
+  .btn { font: inherit; font-size: 18px; border: 0; border-radius: 12px; padding: 0 18px; background: var(--brand); color: #fff; cursor: pointer; min-height: 56px; }
+  .btn.alt { background: #e9edf1; color: var(--ink); }
+  .btn.small { min-height: 44px; }
+  .hint { color: var(--muted); font-size: 15px; margin: 8px 2px 0; }
+
+  .msg { margin-top: 14px; border-radius: 12px; padding: 14px 16px; font-size: 22px; font-weight: 700; display: flex; gap: 12px; align-items: center; }
+  .msg small { display: block; font-size: 16px; font-weight: 400; }
+  .msg .ico { font-size: 34px; line-height: 1; }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .msg.warn { background: var(--warn-bg); color: var(--warn); }
+  .msg.bad { background: var(--bad-bg); color: var(--bad); }
+  .msg.info { background: var(--info-bg); color: var(--info); }
+
+  .countdown { margin-top: 12px; display: none; }
+  .countdown.on { display: block; }
+  .bar { height: 10px; background: #e9edf1; border-radius: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--brand); width: 100%; }
+  .countdown .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; color: var(--muted); font-size: 15px; }
+
+  ul.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  li.item { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+  li.item .stripe { width: 14px; flex: none; }
+  li.item .body { padding: 8px 12px; flex: 1; min-width: 0; }
+  li.item .t { font-weight: 700; }
+  li.item .s { color: var(--muted); font-size: 15px; }
+  .tag { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+  .tag.borrow { background: var(--info-bg); color: var(--info); }
+  .tag.ret { background: var(--ok-bg); color: var(--ok); }
+  .tag.late { background: var(--warn-bg); color: var(--warn); }
+  .empty { color: var(--muted); text-align: center; padding: 18px 0; }
+
+  .who { display: flex; gap: 14px; align-items: center; }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; background: #cfe8e8; color: var(--brand); display: grid; place-items: center; font-size: 28px; font-weight: 700; flex: none; }
+  .who .n { font-size: 22px; font-weight: 700; }
+  .who .c { color: var(--muted); }
+  .quota { margin: 12px 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .slot { width: 34px; height: 44px; border-radius: 6px; border: 2px dashed #b7c0c9; }
+  .slot.used { background: var(--brand); border: 2px solid var(--brand); }
+  .slot.over { background: var(--warn); border: 2px solid var(--warn); }
+  .status-tag { display: inline-block; padding: 2px 12px; border-radius: 999px; font-weight: 700; font-size: 15px; }
+  .status-tag.ok { background: var(--ok-bg); color: var(--ok); }
+  .status-tag.bad { background: var(--bad-bg); color: var(--bad); }
+
+  dialog { border: 0; border-radius: 16px; padding: 20px; max-width: min(560px, 94vw); width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.3); color: var(--ink); font: inherit; }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog h3 { margin: 0 0 10px; font-size: 20px; }
+  dialog .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  label.f { display: block; margin-top: 12px; font-size: 15px; color: var(--muted); }
+  label.f input { display: block; width: 100%; font: inherit; font-size: 17px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; margin-top: 4px; color: var(--ink); }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 16px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; font-weight: 600; }
+  .fail { border: 1px solid var(--bad); background: var(--bad-bg); border-radius: 10px; padding: 8px 12px; margin-top: 8px; font-size: 15px; }
+  video { width: 100%; border-radius: 12px; background: #000; max-height: 50vh; }
+  .cam-msg { margin-top: 8px; min-height: 1.5em; font-weight: 700; }
+  .setup { max-width: 560px; margin: 24px auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="school" id="school"></span>ยืม - คืนหนังสือ</h1>
+  <button class="pill wait" id="net">● กำลังเชื่อมต่อ…</button>
+</header>
+
+<main id="mainView">
+  <section class="card">
+    <div class="steps" id="steps"></div>
+    <div class="scan">
+      <input id="code" type="text" inputmode="none" autocomplete="off" autocapitalize="characters" spellcheck="false"
+             placeholder="สแกนบัตรนักเรียน หรือ หนังสือ ที่นี่" aria-label="ช่องสแกนรหัส">
+      <button class="btn alt" id="cam" title="ใช้กล้องมือถือสแกน">📷 กล้อง</button>
+    </div>
+    <p class="hint">ช่องเดียวใช้ได้ทุกอย่าง: สแกนบัตรนักเรียนก่อนแล้วสแกนหนังสือเพื่อ <b>ยืม</b> หรือสแกนหนังสืออย่างเดียวเพื่อ <b>คืน</b></p>
+    <div id="msg" aria-live="polite"></div>
+    <div class="countdown" id="cd">
+      <div class="bar"><i id="cdbar"></i></div>
+      <div class="row"><span id="cdtext"></span><button class="btn small" id="done">เสร็จแล้ว คนถัดไป</button></div>
+    </div>
+    <h2 style="margin-top:18px">รายการครั้งนี้</h2>
+    <ul class="items" id="items"></ul>
+  </section>
+  <section class="card" id="memberCard"></section>
+</main>
+
+<section class="card setup" id="setupView" hidden>
+  <h2>เชื่อมต่อกับระบบห้องสมุดของโรงเรียน</h2>
+  <p>ใส่ที่อยู่เว็บแอป (URL) และรหัสเชื่อมต่อ ซึ่งได้จากเมนู ห้องสมุด → รหัสเชื่อมต่อ (API) ใน Google Sheet ของโรงเรียน (ดูวิธีใน docs/02-api.md)</p>
+  <label class="f">ที่อยู่เว็บแอป (URL)<input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label>
+  <label class="f">รหัสเชื่อมต่อ<input id="cfgKey" type="text" autocomplete="off" spellcheck="false"></label>
+  <div id="cfgMsg" class="msg" hidden></div>
+  <div class="row" style="display:flex;gap:8px;margin-top:14px">
+    <button class="btn" id="cfgSave">ทดสอบและบันทึก</button>
+    <button class="btn alt" id="cfgCancel" hidden>ยกเลิก</button>
+  </div>
+</section>
+
+<dialog id="statusDlg">
+  <h3>สถานะการเชื่อมต่อ</h3>
+  <dl class="kv" id="statusKv"></dl>
+  <div id="failList"></div>
+  <div class="row">
+    <button class="btn small" id="syncNow">ซิงก์ตอนนี้</button>
+    <button class="btn small alt" id="editCfg">ตั้งค่าการเชื่อมต่อ</button>
+    <button class="btn small alt" id="closeStatus">ปิด</button>
+  </div>
+</dialog>
+
+<dialog id="camDlg">
+  <h3>สแกนด้วยกล้อง</h3>
+  <video id="video" playsinline muted></video>
+  <div class="cam-msg" id="camMsg"></div>
+  <div class="row"><button class="btn small alt" id="camClose">ปิดกล้อง</button></div>
+</dialog>
+
+<script>
+/**
+ * แกนตรรกะของหน้าเว็บยืม-คืน (ไม่แตะ DOM / IndexedDB / fetch โดยตรง จึงทดสอบใน Node ได้)
+ * app/app.src.html ฝังไฟล์นี้ลงใน app/app.html ด้วย node scripts/build-app.js
+ *
+ *  - รหัสบาร์โค้ด + แก้อาการเครื่องสแกนพิมพ์ภาษาไทย (คีย์บอร์ดเกษมณีย์)
+ *  - นโยบายยืม-คืน (หน้าเว็บตัดสิน เซิร์ฟเวอร์ตรวจแค่ความถูกต้องของข้อมูล — docs/02-api.md)
+ *  - createEngine: เครื่องสถานะหน้าจอยืม-คืน (ทำงานกับสำเนาข้อมูลในเครื่อง)
+ *  - createSync: คิวส่งรายการ + ดึงข้อมูลล่าสุด (ทนเน็ตหลุด ส่งซ้ำได้ปลอดภัยเพราะ loan_id)
+ *  - createApiClient: เรียก Web App ด้วย POST แบบ text/plain
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.GHTCore = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var SUPPORTED_API_VERSION = 1;
+  var DAY_MS = 86400000;
+  var TZ_OFFSET_MS = 7 * 3600 * 1000; // Asia/Bangkok
+
+  /* ---------- รหัสบาร์โค้ด (ตรงกับ src/Barcode.js — มีเทสต์เทียบ) ---------- */
+
+  function charValue(ch) {
+    var c = ch.charCodeAt(0);
+    if (c >= 48 && c <= 57) return c - 48;
+    if (c >= 65 && c <= 90) return c - 55;
+    return -1;
+  }
+  function checkDigit(body) {
+    var s = 0;
+    for (var i = 0; i < body.length; i++) s += charValue(body.charAt(i)) * (i % 2 === 0 ? 3 : 1);
+    return (10 - (s % 10)) % 10;
+  }
+
+  // คีย์บอร์ดไทย (เกษมณีย์) → ตัวอักษรบนแป้นเดียวกันตอนเป็นอังกฤษ
+  // เครื่องสแกน USB พิมพ์เหมือนคนกดแป้น ถ้าเครื่องเปิดภาษาไทยค้างไว้ รหัสจะกลายเป็นตัวไทย
+  var KEDMANEE = {
+    'ๅ': '1', '/': '2', '-': '3', 'ภ': '4', 'ถ': '5', 'ุ': '6', 'ึ': '7', 'ค': '8', 'ต': '9', 'จ': '0',
+    'ๆ': 'Q', 'ไ': 'W', 'ำ': 'E', 'พ': 'R', 'ะ': 'T', 'ั': 'Y', 'ี': 'U', 'ร': 'I', 'น': 'O', 'ย': 'P',
+    'ฟ': 'A', 'ห': 'S', 'ก': 'D', 'ด': 'F', 'เ': 'G', '้': 'H', '่': 'J', 'า': 'K', 'ส': 'L',
+    'ผ': 'Z', 'ป': 'X', 'แ': 'C', 'อ': 'V', 'ิ': 'B', 'ื': 'N', 'ท': 'M',
+    // ตัวพิมพ์ใหญ่ (กด Shift) และเลขแถวบน
+    '๐': 'Q', '"': 'W', 'ฎ': 'E', 'ฑ': 'R', 'ธ': 'T', 'ํ': 'Y', '๊': 'U', 'ณ': 'I', 'ฯ': 'O', 'ญ': 'P',
+    'ฤ': 'A', 'ฆ': 'S', 'ฏ': 'D', 'โ': 'F', 'ฌ': 'G', '็': 'H', '๋': 'J', 'ษ': 'K', 'ศ': 'L',
+    '(': 'Z', ')': 'X', 'ฉ': 'C', 'ฮ': 'V', 'ฺ': 'B', '์': 'N', '?': 'M',
+    '๑': '1', '๒': '2', '๓': '3', '๔': '4', '฿': '5'
+  };
+
+  /** ทำความสะอาดข้อความที่สแกน/พิมพ์เข้ามา: ตัดช่องว่าง/ตัวควบคุม แปลงตัวไทยจากแป้นกลับ แล้วทำเป็นตัวพิมพ์ใหญ่ */
+  function normalizeScan(raw) {
+    var s = String(raw == null ? '' : raw).replace(/[\s\u0000-\u001f​]/g, '');
+    if (/[฀-๿฿]/.test(s)) {
+      s = s.split('').map(function (ch) { return KEDMANEE[ch] || ch; }).join('');
+    }
+    return s.toUpperCase();
+  }
+
+  /** @returns {{type:'B'|'M', school:string, code:string}|null} */
+  function parseCode(raw) {
+    var s = normalizeScan(raw);
+    if (!/^[BM][A-Z]{3}\d{7}\d$/.test(s)) return null;
+    if (checkDigit(s.slice(0, 11)) !== Number(s.charAt(11))) return null;
+    return { type: s.charAt(0), school: s.slice(1, 4), code: s };
+  }
+
+  /* ---------- วันที่ (เขตเวลา Asia/Bangkok เหมือนหลังบ้าน) ---------- */
+
+  function bangkokDate(now) { return new Date(now.getTime() + TZ_OFFSET_MS).toISOString().slice(0, 10); }
+  function bangkokIso(now) { return new Date(now.getTime() + TZ_OFFSET_MS).toISOString().slice(0, 19) + '+07:00'; }
+  function dayNumber(dateStr) { return Date.UTC(+dateStr.slice(0, 4), +dateStr.slice(5, 7) - 1, +dateStr.slice(8, 10)) / DAY_MS; }
+  function addDays(dateStr, n) { return new Date((dayNumber(dateStr) + n) * DAY_MS).toISOString().slice(0, 10); }
+  function daysBetween(fromStr, toStr) { return dayNumber(toStr) - dayNumber(fromStr); }
+  var THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  function formatThaiDate(dateStr) { return Number(dateStr.slice(8, 10)) + ' ' + THAI_MONTHS[Number(dateStr.slice(5, 7)) - 1]; }
+
+  /* ---------- นโยบาย ---------- */
+
+  function groupOf(member) {
+    if (member.member_type !== 'นักเรียน') return 'staff';
+    var cls = member.class_level || '';
+    if (cls.indexOf('อ.') === 0) return 'kindergarten';
+    var n = Number((cls.match(/\d/) || [0])[0]);
+    return n <= 3 ? 'p1_3' : 'p4_6';
+  }
+  function rule(settings, member, key) { return Number(settings[key + '_' + groupOf(member)]); }
+
+  function memberName(m) { return [m.prefix, m.first_name, m.last_name].filter(Boolean).join(' '); }
+  function memberNick(m) { return m.nickname || m.first_name || ''; }
+
+  /* ---------- เครื่องสถานะหน้าจอยืม-คืน ---------- */
+
+  /**
+   * opts: { now: ()=>Date, newLoanId: ()=>string, device: string }
+   * scan()/finishSession() คืนรายการที่ต้องส่งหลังบ้าน (ops) ให้ผู้เรียกใส่คิว
+   */
+  function createEngine(opts) {
+    var now = opts.now || function () { return new Date(); };
+    var newLoanId = opts.newLoanId;
+    var device = opts.device || '';
+
+    var settings = {}, books = {}, copies = {}, members = {}, loans = [];
+    var hasData = false;
+    var session = { memberId: null, items: [] };   // items: {kind, copy_id, due_date?, lateDays?}
+    var message = null;
+
+    function index(list, key) { var o = {}; (list || []).forEach(function (r) { o[r[key]] = r; }); return o; }
+    function today() { return bangkokDate(now()); }
+    function say(kind, icon, text, sub) { message = { kind: kind, icon: icon, text: text, sub: sub || '' }; }
+    function loansOf(id) { return loans.filter(function (l) { return l.member_id === id; }); }
+    function overdueOf(id) { var t = today(); return loansOf(id).filter(function (l) { return l.due_date < t; }); }
+    function bookOf(copy) { return books[copy.book_id] || { title: '(ไม่พบชื่อเรื่อง)', dewey_class: '', call_number: '' }; }
+    function colorOf(book) { return settings['color_' + book.dewey_class] || '#9E9E9E'; }
+    function currentMember() { return session.memberId ? members[session.memberId] || null : null; }
+
+    function setData(snap) {
+      settings = snap.settings || {};
+      books = index(snap.books, 'book_id');
+      copies = index(snap.copies, 'copy_id');
+      members = index(snap.members, 'member_id');
+      loans = (snap.loans || []).map(function (l) { return Object.assign({}, l); });
+      hasData = true;
+    }
+
+    function scan(raw) {
+      if (!String(raw || '').trim()) return [];
+      if (!hasData) { say('bad', '⏳', 'ยังไม่มีข้อมูลในเครื่อง', 'ต้องเชื่อมอินเทอร์เน็ตดึงข้อมูลห้องสมุดครั้งแรกก่อน'); return []; }
+      var p = parseCode(raw);
+      if (!p) { say('bad', '✖', 'อ่านรหัสไม่ได้', 'ลองสแกนใหม่อีกครั้ง หรือพิมพ์รหัสให้ครบ 12 ตัว'); return []; }
+      if (p.school !== settings.school_code) { say('bad', '✖', 'รหัสนี้ไม่ใช่ของโรงเรียนนี้', 'รหัสโรงเรียนในบาร์โค้ดไม่ตรงกับที่ตั้งไว้'); return []; }
+      return p.type === 'M' ? scanMember(p.code) : scanCopy(p.code);
+    }
+
+    function scanMember(id) {
+      var m = members[id];
+      if (!m) { say('bad', '✖', 'ไม่พบสมาชิกคนนี้', 'ให้ครูตรวจสอบรหัสบัตรในทะเบียนสมาชิก'); return []; }
+      session = { memberId: id, items: [] };
+      var nick = memberNick(m);
+      if (m.status !== 'ปกติ') say('bad', '⛔', nick + ' ถูกระงับสิทธิ์ยืม', 'ยังคืนหนังสือได้ แต่ยืมเล่มใหม่ไม่ได้ — ให้ครูแก้ไขสถานะ');
+      else if (overdueOf(id).length && settings.suspend_when_overdue === 'true') say('warn', '⏰', 'สวัสดี ' + nick + ' — มีเล่มเกินกำหนด', 'ต้องคืนเล่มที่เกินกำหนดก่อน จึงจะยืมเล่มใหม่ได้');
+      else say('ok', '👋', 'สวัสดี ' + nick, 'สแกนหนังสือที่ต้องการยืมได้เลย');
+      return [];
+    }
+
+    function scanCopy(id) {
+      var c = copies[id];
+      if (!c) { say('bad', '✖', 'ไม่พบหนังสือเล่มนี้ในระบบ', 'สติกเกอร์อาจยังไม่ได้ลงทะเบียน'); return []; }
+      var b = bookOf(c), member = currentMember(), t = today();
+      var out = loans.filter(function (l) { return l.copy_id === id; })[0];
+
+      if (out) {                                   // เล่มที่ถูกยืมอยู่ → คืน
+        loans = loans.filter(function (l) { return l !== out; });
+        if (c.status === 'ถูกยืม') c.status = 'พร้อมยืม';
+        var late = Math.max(0, daysBetween(out.due_date, t));
+        var fine = late * (Number(settings.fine_per_day) || 0);
+        session.items.unshift({ kind: 'return', copy_id: id, lateDays: late });
+        var who = members[out.member_id];
+        var other = member && member.member_id !== out.member_id && who ? ' (ยืมโดย ' + memberNick(who) + ')' : '';
+        if (late) say('warn', '↩', 'คืนแล้ว — ช้าไป ' + late + ' วัน', b.title + other + (fine ? ' · ค่าปรับ ' + fine + ' บาท' : ' · ไม่มีค่าปรับ ขอบคุณที่นำมาคืนนะ'));
+        else say('ok', '↩', 'คืนแล้ว', b.title + other);
+        return [{ type: 'return', copy_id: id, returned_at: bangkokIso(now()), fine: fine, device: device }];
+      }
+
+      if (!member) { say('warn', '👆', 'สแกนบัตรนักเรียนก่อนนะ', 'เล่มนี้ยังไม่ได้ถูกยืม — ต้องรู้ก่อนว่าใครยืม'); return []; }
+      var nick = memberNick(member);
+      if (c.status === 'ซ่อม') { say('bad', '🔧', 'เล่มนี้ส่งซ่อมอยู่', 'ยืมไม่ได้ในตอนนี้ — ' + b.title); return []; }
+      if (c.status !== 'พร้อมยืม') { say('bad', '✖', 'เล่มนี้ยืมไม่ได้ (' + c.status + ')', b.title); return []; }
+      if (b.dewey_class === 'อ') { say('bad', '📖', 'หนังสืออ้างอิง อ่านในห้องสมุดเท่านั้น', 'ห้ามยืมออก — ' + b.title); return []; }
+      if (member.status !== 'ปกติ') { say('bad', '⛔', nick + ' ถูกระงับสิทธิ์ยืม', 'ให้ครูแก้ไขสถานะก่อน'); return []; }
+      if (overdueOf(member.member_id).length && settings.suspend_when_overdue === 'true') { say('warn', '⏰', 'ยังมีเล่มเกินกำหนด', 'คืนเล่มที่เกินกำหนดก่อน แล้วจึงยืมเล่มใหม่ได้'); return []; }
+      var max = rule(settings, member, 'loan_max_items');
+      if (loansOf(member.member_id).length >= max) { say('bad', '✋', 'ยืมครบ ' + max + ' เล่มแล้ว', 'คืนเล่มเดิมก่อน จึงยืมเล่มใหม่ได้'); return []; }
+
+      var due = addDays(t, rule(settings, member, 'loan_days'));
+      var loanId = newLoanId();
+      var borrowedAt = bangkokIso(now());
+      loans.push({ loan_id: loanId, copy_id: id, member_id: member.member_id, borrowed_at: borrowedAt, due_date: due, returned_at: '', status: 'ยืมอยู่' });
+      c.status = 'ถูกยืม';
+      session.items.unshift({ kind: 'borrow', copy_id: id, due_date: due });
+      say('ok', '✔', 'ยืมสำเร็จ — คืนภายใน ' + formatThaiDate(due), b.title);
+      return [{ type: 'borrow', loan_id: loanId, copy_id: id, member_id: member.member_id, due_date: due, borrowed_at: borrowedAt, device: device }];
+    }
+
+    /** จบรายการของคนนี้ (กด "เสร็จแล้ว" หรือครบเวลานับถอยหลัง) */
+    function finishSession(info) {
+      var n = session.items.length;
+      session = { memberId: null, items: [] };
+      say('info', '💾', 'บันทึกเรียบร้อย' + (n ? ' ' + n + ' รายการ' : ''),
+        (info && info.offline ? 'เก็บไว้ในเครื่องแล้ว จะส่งขึ้นระบบเมื่อมีอินเทอร์เน็ต · ' : '') + 'พร้อมรับคนถัดไป');
+    }
+
+    function hasActiveSession() { return !!(session.memberId || session.items.length); }
+
+    /** ข้อมูลสำหรับวาดหน้าจอ */
+    function view() {
+      var t = today(), m = currentMember();
+      var step = !m && !session.items.length ? 1 : session.items.length ? 3 : 2;
+      function itemView(it) {
+        var c = copies[it.copy_id], b = c ? bookOf(c) : { title: it.copy_id, call_number: '', dewey_class: '' };
+        return { kind: it.kind, title: b.title, call: b.call_number, color: colorOf(b), due: it.due_date ? formatThaiDate(it.due_date) : '', lateDays: it.lateDays || 0 };
+      }
+      var memberView = null;
+      if (m) {
+        var mine = loansOf(m.member_id), max = rule(settings, m, 'loan_max_items');
+        memberView = {
+          id: m.member_id, name: memberName(m), nick: memberNick(m), cls: m.class_level || m.member_type, status: m.status,
+          max: max, days: rule(settings, m, 'loan_days'), fine: Number(settings.fine_per_day) || 0,
+          loans: mine.map(function (l) {
+            var c = copies[l.copy_id], b = c ? bookOf(c) : { title: l.copy_id, dewey_class: '' };
+            return { title: b.title, color: colorOf(b), due: formatThaiDate(l.due_date), lateDays: Math.max(0, daysBetween(l.due_date, t)) };
+          })
+        };
+      }
+      return {
+        hasData: hasData, school: settings.school_name || '', step: step, message: message,
+        autoConfirmMs: (Number(settings.auto_confirm_seconds) || 5) * 1000,
+        member: memberView, items: session.items.map(itemView)
+      };
+    }
+
+    return { setData: setData, scan: scan, finishSession: finishSession, hasActiveSession: hasActiveSession, view: view };
+  }
+
+  /* ---------- ที่เก็บชั่วคราวสำหรับเทสต์ (ของจริงคือ IndexedDB ใน app.html) ---------- */
+
+  function memoryStore() {
+    var m = {};
+    return {
+      get: function (k) { return Promise.resolve(m[k] === undefined ? undefined : JSON.parse(JSON.stringify(m[k]))); },
+      set: function (k, v) { m[k] = JSON.parse(JSON.stringify(v)); return Promise.resolve(); }
+    };
+  }
+
+  /* ---------- คิวส่งรายการ + ดึงข้อมูล ---------- */
+
+  // รหัสที่แปลว่า "รายการนี้ส่งไม่ผ่านถาวร" → เอาออกจากคิวแล้วแจ้งครู (ไม่ลองซ้ำไม่รู้จบ)
+  var PERMANENT_ERRORS = ['COPY_ALREADY_LOANED', 'COPY_NOT_AVAILABLE', 'NOT_FOUND', 'VALIDATION', 'LOAN_CLOSED', 'BAD_REQUEST', 'UNKNOWN_ACTION'];
+  var PULL_INTERVAL_MS = 5 * 60 * 1000;
+
+  /**
+   * deps: { api:{call(req)->Promise<envelope>}, store, engine, now:()=>Date }
+   * api.call ต้องไม่ throw: เน็ตหลุดให้ตอบ { ok:false, network:true }
+   */
+  function createSync(deps) {
+    var api = deps.api, store = deps.store, engine = deps.engine, now = deps.now || function () { return new Date(); };
+    var queue = [], failed = [];
+    var st = { online: null, authError: false, versionMismatch: false, lastSync: 0, busy: false };
+    var listeners = [];
+    var flushing = null;
+
+    function changed() { listeners.forEach(function (fn) { try { fn(status()); } catch (e) { /* ผู้ฟังพังไม่ควรทำให้คิวพัง */ } }); }
+    function status() {
+      return { online: st.online, pending: queue.length, failed: failed.slice(), authError: st.authError,
+        versionMismatch: st.versionMismatch, lastSync: st.lastSync, busy: st.busy };
+    }
+    function persist() { return Promise.all([store.set('queue', queue), store.set('failed', failed)]); }
+
+    function load() {
+      return Promise.all([store.get('queue'), store.get('failed'), store.get('snapshot')]).then(function (r) {
+        queue = r[0] || []; failed = r[1] || [];
+        if (r[2]) { engine.setData(r[2].data); st.lastSync = r[2].at || 0; }
+        changed();
+      });
+    }
+
+    function toRequest(op) {
+      if (op.type === 'borrow') return { action: 'borrow', loan_id: op.loan_id, copy_id: op.copy_id, member_id: op.member_id, due_date: op.due_date, borrowed_at: op.borrowed_at, device: op.device };
+      if (op.type === 'return') return { action: 'return', copy_id: op.copy_id, returned_at: op.returned_at, fine: op.fine || 0, device: op.device };
+      throw new Error('ไม่รู้จักชนิดรายการ: ' + op.type);
+    }
+
+    function enqueue(ops) {
+      if (!ops || !ops.length) return Promise.resolve();
+      queue.push.apply(queue, ops);
+      changed();
+      return persist().then(function () { return flush(); });
+    }
+
+    function flush() {
+      if (flushing) return flushing;
+      flushing = run().then(function (v) { flushing = null; return v; }, function (e) { flushing = null; throw e; });
+      return flushing;
+    }
+
+    function run() {
+      st.busy = true; changed();
+      function next() {
+        if (!queue.length) return Promise.resolve(true);
+        var op = queue[0];
+        return api.call(toRequest(op)).then(function (res) {
+          if (res.network) { st.online = false; return false; }
+          st.online = true;
+          if (res.ok) { st.authError = false; queue.shift(); return persist().then(function () { changed(); return next(); }); }
+          var code = res.error && res.error.code;
+          if (code === 'UNAUTHORIZED' || code === 'NOT_CONFIGURED') { st.authError = true; return false; }
+          if (PERMANENT_ERRORS.indexOf(code) >= 0) {
+            queue.shift();
+            failed.push({ op: op, code: code, message: res.error.message, at: now().getTime() });
+            return persist().then(function () { changed(); return next(); });
+          }
+          return false;                              // BUSY / INTERNAL ฯลฯ — ลองใหม่รอบหน้า
+        });
+      }
+      return next().then(function (drained) {
+        st.busy = false; changed();
+        return drained ? pull() : false;
+      }, function (e) { st.busy = false; changed(); throw e; });
+    }
+
+    /** ดึงข้อมูลล่าสุดมาแทนสำเนาในเครื่อง — ทำเฉพาะตอนคิวว่าง ไม่งั้นจะลบรายการที่ยังไม่ส่งทิ้ง */
+    function pull() {
+      if (queue.length) return Promise.resolve(false);
+      return api.call({ action: 'sync' }).then(function (res) {
+        if (res.network) { st.online = false; changed(); return false; }
+        st.online = true;
+        if (!res.ok) {
+          var code = res.error && res.error.code;
+          if (code === 'UNAUTHORIZED' || code === 'NOT_CONFIGURED') st.authError = true;
+          changed(); return false;
+        }
+        st.authError = false;
+        st.versionMismatch = res.api_version !== SUPPORTED_API_VERSION;
+        if (queue.length) { changed(); return false; }   // ระหว่างรอมีรายการใหม่เข้าคิว ข้อมูลนี้เก่าไปแล้ว
+        st.lastSync = now().getTime();
+        engine.setData(res.data);
+        changed();
+        return store.set('snapshot', { at: st.lastSync, data: res.data }).then(function () { return true; });
+      });
+    }
+
+    /** เรียกเป็นระยะ: ส่งคิวที่ค้าง / ลองต่อใหม่ถ้าออฟไลน์ / ดึงข้อมูลใหม่ทุก 5 นาที */
+    function tick() {
+      if (queue.length) return flush();
+      if (st.online !== true || now().getTime() - st.lastSync > PULL_INTERVAL_MS) return pull();
+      return Promise.resolve(false);
+    }
+
+    function dismissFailed() { failed = []; changed(); return persist(); }
+    function onChange(fn) { listeners.push(fn); }
+
+    return { load: load, enqueue: enqueue, flush: flush, pull: pull, tick: tick, status: status, onChange: onChange, dismissFailed: dismissFailed };
+  }
+
+  /* ---------- ตัวเรียก Web App ---------- */
+
+  /**
+   * POST เป็น text/plain (ไม่ให้เบราว์เซอร์ส่ง preflight — Apps Script ตอบไม่ได้) ตัวข้อความเป็น JSON
+   * ไม่ throw: เน็ตหลุด/หมดเวลา/ได้หน้า HTML แทน JSON → { ok:false, network:true }
+   */
+  function createApiClient(cfg) {
+    var doFetch = cfg.fetch || (typeof fetch !== 'undefined' ? fetch.bind(root_()) : null);
+    var timeoutMs = cfg.timeoutMs || 20000;
+    function root_() { return typeof self !== 'undefined' ? self : globalThis; }
+    return {
+      call: function (req) {
+        var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var timer = ctl ? setTimeout(function () { ctl.abort(); }, timeoutMs) : null;
+        return doFetch(cfg.url, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ key: cfg.key }, req)), signal: ctl ? ctl.signal : undefined
+        }).then(function (r) { return r.text(); }).then(function (text) {
+          if (timer) clearTimeout(timer);
+          try { var j = JSON.parse(text); return j && typeof j.ok === 'boolean' ? j : { ok: false, network: true }; }
+          catch (e) { return { ok: false, network: true }; }
+        }, function () { if (timer) clearTimeout(timer); return { ok: false, network: true }; });
+      }
+    };
+  }
+
+  return {
+    SUPPORTED_API_VERSION: SUPPORTED_API_VERSION,
+    checkDigit: checkDigit, parseCode: parseCode, normalizeScan: normalizeScan,
+    bangkokDate: bangkokDate, bangkokIso: bangkokIso, addDays: addDays, daysBetween: daysBetween, formatThaiDate: formatThaiDate,
+    groupOf: groupOf, createEngine: createEngine, createSync: createSync, createApiClient: createApiClient, memoryStore: memoryStore
+  };
+});
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var C = GHTCore;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+  /* ---------- ที่เก็บในเครื่อง (IndexedDB แบบ key-value) ---------- */
+  var dbPromise = new Promise(function (resolve, reject) {
+    var req = indexedDB.open('ght-lib', 1);
+    req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+    req.onsuccess = function () { resolve(req.result); };
+    req.onerror = function () { reject(req.error); };
+  });
+  var store = {
+    get: function (k) { return dbPromise.then(function (db) { return new Promise(function (res, rej) { var r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); }); },
+    set: function (k, v) { return dbPromise.then(function (db) { return new Promise(function (res, rej) { var t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = function () { res(); }; t.onerror = function () { rej(t.error); }; }); }); }
+  };
+
+  var engine, sync, config = null, device = '', counter = 0;
+  var timer = null, timerStart = 0;
+
+  function newLoanId() { return device + '-' + Date.now().toString(36) + '-' + (++counter); }
+
+  /* ---------- เริ่มระบบ ---------- */
+  function boot() {
+    var fromHash = readHashConfig();
+    Promise.all([store.get('config'), store.get('device')]).then(function (r) {
+      config = fromHash || r[0] || null;
+      device = r[1] || Math.random().toString(36).slice(2, 6);
+      if (!r[1]) store.set('device', device);
+      if (fromHash) store.set('config', fromHash);
+      engine = C.createEngine({ newLoanId: newLoanId, device: device });
+      if (!config) return showSetup();
+      return startSync().then(function () { showMain(); });
+    }).catch(function (e) {
+      document.body.insertAdjacentHTML('afterbegin', '<div class="msg bad">เปิดที่เก็บข้อมูลในเครื่องไม่ได้: ' + esc(e && e.message || e) + '<br>ถ้าใช้โหมดส่วนตัว ให้เปิดแบบปกติ</div>');
+    });
+  }
+
+  // ส่งค่าเชื่อมต่อผ่านลิงก์: app.html#u=<URL>&k=<รหัส> (ส่วนหลัง # ไม่ถูกส่งไปที่เซิร์ฟเวอร์) แล้วล้างออกจากแถบที่อยู่
+  function readHashConfig() {
+    var h = location.hash.replace(/^#/, ''); if (!h) return null;
+    var p = new URLSearchParams(h), u = p.get('u'), k = p.get('k');
+    if (!u || !k) return null;
+    history.replaceState(null, '', location.pathname + location.search);
+    return { url: u, key: k };
+  }
+
+  function startSync() {
+    var api = C.createApiClient({ url: config.url, key: config.key });
+    sync = C.createSync({ api: api, store: store, engine: engine });
+    sync.onChange(function () { renderNet(); if ($('statusDlg').open) renderStatus(); });
+    return sync.load().then(function () { sync.pull().then(render); render(); });
+  }
+
+  function showSetup() {
+    $('mainView').hidden = true; $('setupView').hidden = false;
+    $('cfgUrl').value = config ? config.url : ''; $('cfgKey').value = config ? config.key : '';
+    $('cfgCancel').hidden = !config;
+    $('net').hidden = true;
+  }
+  function showMain() { $('setupView').hidden = true; $('mainView').hidden = false; $('net').hidden = false; render(); focusScan(); }
+
+  $('cfgSave').onclick = function () {
+    var url = $('cfgUrl').value.trim(), key = $('cfgKey').value.trim(), m = $('cfgMsg');
+    function note(kind, text) { m.hidden = false; m.className = 'msg ' + kind; m.textContent = text; }
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) return note('bad', 'ที่อยู่เว็บแอปต้องขึ้นต้นด้วย https://script.google.com/ และลงท้ายด้วย /exec');
+    if (!key) return note('bad', 'กรุณาใส่รหัสเชื่อมต่อ');
+    note('info', 'กำลังทดสอบการเชื่อมต่อ…');
+    C.createApiClient({ url: url, key: key }).call({ action: 'sync' }).then(function (res) {
+      if (res.network) return note('bad', 'ติดต่อระบบไม่ได้ — ตรวจที่อยู่เว็บแอป และการตั้งค่า "ผู้มีสิทธิ์เข้าถึง: ทุกคน"');
+      if (!res.ok) return note('bad', res.error.code === 'UNAUTHORIZED' ? 'รหัสเชื่อมต่อไม่ถูกต้อง' : res.error.message);
+      config = { url: url, key: key };
+      store.set('config', config).then(function () { m.hidden = true; return startSync(); }).then(showMain);
+    });
+  };
+  $('cfgCancel').onclick = showMain;
+
+  /* ---------- สแกน ---------- */
+  function focusScan() { if (!$('mainView').hidden && !$('statusDlg').open && !$('camDlg').open) $('code').focus(); }
+
+  function handleScan(raw) {
+    if (!engine) return;
+    var ops = engine.scan(raw);
+    var m = engine.view().message;
+    beep(m && m.kind);
+    if (ops.length) { startTimer(); sync.enqueue(ops).then(render); }
+    render();
+    return m;
+  }
+
+  var audio;
+  function beep(kind) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = kind === 'ok' || kind === 'info' ? 880 : 220; g.gain.value = 0.08;
+      o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + (kind === 'ok' || kind === 'info' ? 0.08 : 0.25));
+    } catch (e) { /* เสียงเป็นส่วนเสริม */ }
+  }
+
+  $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { handleScan(e.target.value); e.target.value = ''; } });
+  document.addEventListener('click', function (e) { if (!e.target.closest('summary,button,dialog,a,input')) focusScan(); });
+
+  /* ---------- ยืนยันอัตโนมัติ ---------- */
+  function startTimer() { stopTimer(); timerStart = Date.now(); timer = setInterval(tick, 100); }
+  function stopTimer() { if (timer) clearInterval(timer); timer = null; }
+  function tick() {
+    var total = engine.view().autoConfirmMs, left = total - (Date.now() - timerStart);
+    if (left <= 0) return finishSession();
+    $('cdbar').style.width = (left / total * 100) + '%';
+    $('cdtext').textContent = 'บันทึกอัตโนมัติใน ' + Math.ceil(left / 1000) + ' วินาที — สแกนเล่มต่อไปได้เลย';
+  }
+  function finishSession() {
+    stopTimer();
+    engine.finishSession({ offline: sync.status().online === false });
+    render(); focusScan();
+  }
+  $('done').onclick = finishSession;
+
+  /* ---------- วาดหน้าจอ ---------- */
+  function render() {
+    if (!engine) return;
+    var v = engine.view();
+    $('school').textContent = v.school;
+    var names = ['สแกนบัตรนักเรียน', 'สแกนหนังสือ', 'เสร็จ'];
+    $('steps').innerHTML = names.map(function (n, i) {
+      return '<div class="step ' + (i + 1 < v.step ? 'done' : i + 1 === v.step ? 'now' : '') + '"><b>' + (i + 1 < v.step ? '✓' : i + 1) + '</b>' + n + '</div>';
+    }).join('');
+    var msg = v.message;
+    if (!msg && !v.hasData) msg = { kind: 'info', icon: '⏳', text: 'กำลังดึงข้อมูลห้องสมุด…', sub: 'ครั้งแรกต้องต่ออินเทอร์เน็ต' };
+    $('msg').innerHTML = msg ? '<div class="msg ' + msg.kind + '" role="status"><span class="ico">' + msg.icon + '</span><div>' + esc(msg.text) + (msg.sub ? '<small>' + esc(msg.sub) + '</small>' : '') + '</div></div>' : '';
+    $('cd').classList.toggle('on', !!timer);
+    $('items').innerHTML = v.items.length ? v.items.map(function (it) {
+      var tag = it.kind === 'borrow' ? '<span class="tag borrow">ยืม</span> คืนภายใน ' + esc(it.due)
+        : it.lateDays ? '<span class="tag late">คืนช้า ' + it.lateDays + ' วัน</span>' : '<span class="tag ret">คืนแล้ว</span>';
+      return '<li class="item"><span class="stripe" style="background:' + esc(it.color) + '"></span><div class="body"><div class="t">' + esc(it.title) + '</div><div class="s">' + esc(it.call) + ' · ' + tag + '</div></div></li>';
+    }).join('') : '<li class="empty">ยังไม่มีรายการ</li>';
+    renderMember(v.member);
+    renderNet();
+  }
+
+  function renderMember(m) {
+    var el = $('memberCard');
+    if (!m) { el.innerHTML = '<h2>ผู้ยืม</h2><div class="empty">ยังไม่ได้สแกนบัตร<br>สแกนบัตรนักเรียนเพื่อดูว่ายืมอะไรอยู่<br><small>(ถ้าแค่คืนหนังสือ ไม่ต้องสแกนบัตร)</small></div>'; return; }
+    var slots = '';
+    for (var i = 0; i < m.max; i++) { var l = m.loans[i]; slots += '<span class="slot ' + (l ? (l.lateDays > 0 ? 'over' : 'used') : '') + '"></span>'; }
+    var rows = m.loans.map(function (l) {
+      return '<li class="item"><span class="stripe" style="background:' + esc(l.color) + '"></span><div class="body"><div class="t">' + esc(l.title) + '</div><div class="s">' +
+        (l.lateDays > 0 ? '<span class="tag late">เกินกำหนด ' + l.lateDays + ' วัน</span>' : 'คืนภายใน ' + esc(l.due)) + '</div></div></li>';
+    }).join('');
+    el.innerHTML = '<h2>ผู้ยืม</h2><div class="who"><div class="avatar">' + esc(m.nick.charAt(0)) + '</div><div><div class="n">' + esc(m.name) + '</div><div class="c">' +
+      esc(m.nick ? 'ชื่อเล่น ' + m.nick + ' · ' : '') + esc(m.cls) + '</div><span class="status-tag ' + (m.status === 'ปกติ' ? 'ok' : 'bad') + '">' + esc(m.status) + '</span></div></div>' +
+      '<div class="quota"><b>ยืมอยู่ ' + m.loans.length + ' / ' + m.max + ' เล่ม</b>' + slots + '</div>' +
+      '<ul class="items">' + (rows || '<li class="empty">ตอนนี้ไม่มีเล่มที่ยืมอยู่</li>') + '</ul>' +
+      '<p class="hint">ยืมได้ครั้งละ ' + m.days + ' วัน · ค่าปรับ ' + (m.fine ? m.fine + ' บาท/วัน' : 'ไม่มี') + '</p>';
+  }
+
+  function renderNet() {
+    if (!sync) return;
+    var s = sync.status(), b = $('net'), cls = 'pill', text;
+    if (s.authError) { cls += ' bad'; text = '● รหัสเชื่อมต่อใช้ไม่ได้ — กดเพื่อแก้'; }
+    else if (s.failed.length) { cls += ' bad'; text = '● มีรายการส่งไม่ผ่าน ' + s.failed.length + ' — กดดู'; }
+    else if (s.online === false) { cls += ' off'; text = '● ออฟไลน์ — เก็บในเครื่อง' + (s.pending ? ' (รอส่ง ' + s.pending + ')' : ''); }
+    else if (s.online === null) { cls += ' wait'; text = '● กำลังเชื่อมต่อ…'; }
+    else { text = '● ออนไลน์' + (s.pending ? ' (กำลังส่ง ' + s.pending + ')' : ''); }
+    b.className = cls; b.textContent = text;
+  }
+
+  /* ---------- หน้าต่างสถานะ ---------- */
+  function renderStatus() {
+    var s = sync.status();
+    var last = s.lastSync ? new Date(s.lastSync).toLocaleString('th-TH') : 'ยังไม่เคย';
+    $('statusKv').innerHTML = '<dt>การเชื่อมต่อ</dt><dd>' + (s.online === true ? 'ออนไลน์' : s.online === false ? 'ออฟไลน์' : 'กำลังตรวจสอบ') + '</dd>' +
+      '<dt>รอส่งขึ้นระบบ</dt><dd>' + s.pending + ' รายการ</dd><dt>ดึงข้อมูลล่าสุด</dt><dd>' + esc(last) + '</dd><dt>เครื่องนี้</dt><dd>' + esc(device) + '</dd>' +
+      (s.authError ? '<dt>ปัญหา</dt><dd style="color:var(--bad)">รหัสเชื่อมต่อใช้ไม่ได้ (อาจถูกสร้างใหม่) — กด "ตั้งค่าการเชื่อมต่อ"</dd>' : '') +
+      (s.versionMismatch ? '<dt>ปัญหา</dt><dd style="color:var(--bad)">ระบบหลังบ้านเป็นรุ่นที่หน้าเว็บนี้ไม่รองรับ แจ้งผู้ดูแล</dd>' : '');
+    $('failList').innerHTML = s.failed.length ? '<h3 style="margin-top:14px">รายการที่บันทึกไม่ได้</h3>' + s.failed.map(function (f) {
+      var o = f.op, what = (o.type === 'borrow' ? 'ยืม ' : 'คืน ') + o.copy_id + (o.member_id ? ' โดย ' + o.member_id : '');
+      return '<div class="fail"><b>' + esc(what) + '</b><br>' + esc(f.message) + '</div>';
+    }).join('') + '<div class="row"><button class="btn small alt" id="dismissFail">รับทราบแล้ว ลบรายการนี้ออก</button></div>' : '';
+    var d = $('dismissFail'); if (d) d.onclick = function () { sync.dismissFailed().then(renderStatus); };
+  }
+  $('net').onclick = function () { if (!sync) return; if (sync.status().authError) return showSetup(); renderStatus(); $('statusDlg').showModal(); };
+  $('closeStatus').onclick = function () { $('statusDlg').close(); focusScan(); };
+  $('syncNow').onclick = function () { $('syncNow').disabled = true; sync.flush().then(function (ok) { return ok ? ok : sync.pull(); }).then(function () { $('syncNow').disabled = false; renderStatus(); render(); }); };
+  $('editCfg').onclick = function () { $('statusDlg').close(); showSetup(); };
+
+  /* ---------- กล้อง ---------- */
+  var camStream = null, camLoop = null, lastCam = { code: '', at: 0 };
+  $('cam').onclick = function () {
+    if (!('BarcodeDetector' in window)) {
+      return alertMsg('เบราว์เซอร์นี้สแกนด้วยกล้องไม่ได้', 'ใช้ Chrome บนมือถือ Android หรือใช้เครื่องสแกนบาร์โค้ด/พิมพ์รหัสในช่องแทน');
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (stream) {
+      camStream = stream; var v = $('video'); v.srcObject = stream; v.play();
+      $('camMsg').textContent = ''; $('camDlg').showModal();
+      var det = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39'] });
+      camLoop = setInterval(function () {
+        det.detect(v).then(function (found) {
+          if (!found.length) return;
+          var code = found[0].rawValue, t = Date.now();
+          if (code === lastCam.code && t - lastCam.at < 2500) return;   // กันอ่านซ้ำรัว ๆ
+          lastCam = { code: code, at: t };
+          var m = handleScan(code);
+          $('camMsg').textContent = m ? m.icon + ' ' + m.text : '';
+        }).catch(function () { /* เฟรมที่อ่านไม่ได้ ข้ามไป */ });
+      }, 250);
+    }, function () { alertMsg('เปิดกล้องไม่ได้', 'ต้องอนุญาตให้เว็บใช้กล้อง (ไอคอนแม่กุญแจข้างที่อยู่เว็บ)'); });
+  };
+  function stopCam() { if (camLoop) clearInterval(camLoop); camLoop = null; if (camStream) camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
+  $('camClose').onclick = function () { $('camDlg').close(); };
+  $('camDlg').addEventListener('close', function () { stopCam(); focusScan(); });
+  function alertMsg(text, sub) { $('msg').innerHTML = '<div class="msg warn"><span class="ico">📷</span><div>' + esc(text) + '<small>' + esc(sub) + '</small></div></div>'; }
+
+  /* ---------- งานเบื้องหลัง ---------- */
+  setInterval(function () { if (sync && config) sync.tick().then(render); }, 20000);
+  window.addEventListener('online', function () { if (sync) sync.tick().then(render); });
+  window.addEventListener('offline', function () { if (sync) renderNet(); });
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () { /* ไม่มี sw.js ในที่เสิร์ฟนี้ ก็ใช้งานได้ตามปกติ */ });
+
+  window.__ght = { scan: handleScan, engine: function () { return engine; }, sync: function () { return sync; } };   // ไว้ให้ทดสอบ/แก้ปัญหา
+  boot();
+})();
+</script>
+</body>
+</html>

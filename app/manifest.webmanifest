@@ -1,0 +1,9 @@
+{
+  "name": "ยืม-คืนหนังสือ — ห้องสมุดมีชีวิตในฝัน",
+  "short_name": "ห้องสมุด",
+  "lang": "th",
+  "start_url": "./app.html",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#0b6e6e"
+}

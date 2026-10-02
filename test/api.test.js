@@ -1,7 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const schema = require('../schema/tables.json');
-const settingsDefaults = require('../schema/settings-defaults.json');
 const seed = require('../seed/sample-data.json');
 
 // Api.js ใช้ SCHEMA และฟังก์ชันบาร์โค้ดเป็น global เหมือนใน Apps Script
@@ -9,32 +8,10 @@ global.SCHEMA = schema;
 Object.assign(global, require('../src/Barcode.js'));
 const { apiHandle, API_VERSION } = require('../src/Api.js');
 
-const KEY = 'secret-key';
 const NOW = new Date('2026-10-02T03:00:00Z'); // 10:00 น. เวลาไทย
 
-/** ฐานข้อมูลจำลองในหน่วยความจำ — พฤติกรรมเดียวกับ SheetsDb.js */
-function memoryDb() {
-  const t = { Settings: settingsDefaults.map(s => ({ key: s.key, value: s.value, description: s.description })), Activity_Log: [], Reading_Log: [] };
-  for (const n of ['Books', 'Copies', 'Members']) t[n] = seed[n].map(r => ({ ...blank(n), ...r }));
-  const day = 86400000;
-  t.Loans = seed.Loans.map(l => ({
-    loan_id: l.loan_id, copy_id: l.copy_id, member_id: l.member_id,
-    borrowed_at: new Date(NOW - l.borrowed_days_ago * day).toISOString(),
-    due_date: new Date(NOW.getTime() + l.due_days_from_today * day + 7 * 3600e3).toISOString().slice(0, 10),
-    returned_at: l.returned_days_ago == null ? '' : new Date(NOW - l.returned_days_ago * day).toISOString(),
-    renew_count: l.renew_count, status: l.status, fine: l.fine, handled_by: l.handled_by, device: l.device
-  }));
-  const calls = { lock: 0 };
-  return {
-    t, calls,
-    read: n => t[n].map(r => ({ ...r })),
-    append: (n, row) => { t[n].push({ ...blank(n), ...row }); },
-    update: (n, k, v, patch) => { const r = t[n].find(x => String(x[k]) === String(v)); if (!r) return false; Object.assign(r, patch); return true; },
-    lock: fn => { calls.lock++; return fn(); },
-    getProp: name => (name === 'API_KEY' ? KEY : null)
-  };
-}
-function blank(n) { return Object.fromEntries(schema.tables[n].fields.map(f => [f.name, ''])); }
+const { memoryDb: makeDb, KEY } = require('./support/memory-db.js');
+const memoryDb = () => makeDb(NOW);
 
 const call = (db, req, now = NOW) => apiHandle({ key: KEY, ...req }, { db, now });
 const ok = r => { assert.equal(r.ok, true, JSON.stringify(r)); return r.data; };
