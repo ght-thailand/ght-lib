@@ -51,7 +51,8 @@ let seq = 0;
 BOOKS.forEach((b, i) => {
   const [key, title, author, publisher, pubYear, cls, full, level, n, keywords] = b;
   const surname = author.split(' ').pop();
-  const author_code = surname.charAt(0) + String(100 + ((i * 37) % 900)).slice(-3);
+  const firstConsonant = surname.replace(/^[เแโใไ]+/, '').charAt(0); // ข้ามสระนำหน้า ใช้พยัญชนะตัวแรกตามหลักจัดเรียงภาษาไทย
+  const author_code = firstConsonant + String(100 + ((i * 37) % 900)).slice(-3);
   books.push({
     book_id: 'BK' + String(i + 1).padStart(5, '0'),
     isbn: '', title, title_alt: '', author, translator: '', publisher, pub_year: pubYear, edition: '', pages: '',

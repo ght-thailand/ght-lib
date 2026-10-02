@@ -59,6 +59,12 @@ test('ข้อมูลตัวอย่าง: รหัสบาร์โค
   seed.Loans.forEach(l => { assert.ok(copyById[l.copy_id]); assert.ok(memberIds.has(l.member_id)); });
 });
 
+test('ข้อมูลตัวอย่าง: author_code ขึ้นต้นด้วยพยัญชนะ ไม่ใช่สระนำหน้า', () => {
+  for (const b of seed.Books) {
+    assert.match(b.author_code, /^[ก-ฮ]\d{3}$/, `${b.book_id} author_code=${b.author_code}`);
+  }
+});
+
 test('ข้อมูลตัวอย่าง: สถานะ Loans สอดคล้องกับสถานะตัวเล่ม', () => {
   const copyById = Object.fromEntries(seed.Copies.map(c => [c.copy_id, c]));
   const active = seed.Loans.filter(l => l.status !== 'คืนแล้ว');
