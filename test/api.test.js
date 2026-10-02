@@ -1,0 +1,243 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const schema = require('../schema/tables.json');
+const settingsDefaults = require('../schema/settings-defaults.json');
+const seed = require('../seed/sample-data.json');
+
+// Api.js ใช้ SCHEMA และฟังก์ชันบาร์โค้ดเป็น global เหมือนใน Apps Script
+global.SCHEMA = schema;
+Object.assign(global, require('../src/Barcode.js'));
+const { apiHandle, API_VERSION } = require('../src/Api.js');
+
+const KEY = 'secret-key';
+const NOW = new Date('2026-10-02T03:00:00Z'); // 10:00 น. เวลาไทย
+
+/** ฐานข้อมูลจำลองในหน่วยความจำ — พฤติกรรมเดียวกับ SheetsDb.js */
+function memoryDb() {
+  const t = { Settings: settingsDefaults.map(s => ({ key: s.key, value: s.value, description: s.description })), Activity_Log: [], Reading_Log: [] };
+  for (const n of ['Books', 'Copies', 'Members']) t[n] = seed[n].map(r => ({ ...blank(n), ...r }));
+  const day = 86400000;
+  t.Loans = seed.Loans.map(l => ({
+    loan_id: l.loan_id, copy_id: l.copy_id, member_id: l.member_id,
+    borrowed_at: new Date(NOW - l.borrowed_days_ago * day).toISOString(),
+    due_date: new Date(NOW.getTime() + l.due_days_from_today * day + 7 * 3600e3).toISOString().slice(0, 10),
+    returned_at: l.returned_days_ago == null ? '' : new Date(NOW - l.returned_days_ago * day).toISOString(),
+    renew_count: l.renew_count, status: l.status, fine: l.fine, handled_by: l.handled_by, device: l.device
+  }));
+  const calls = { lock: 0 };
+  return {
+    t, calls,
+    read: n => t[n].map(r => ({ ...r })),
+    append: (n, row) => { t[n].push({ ...blank(n), ...row }); },
+    update: (n, k, v, patch) => { const r = t[n].find(x => String(x[k]) === String(v)); if (!r) return false; Object.assign(r, patch); return true; },
+    lock: fn => { calls.lock++; return fn(); },
+    getProp: name => (name === 'API_KEY' ? KEY : null)
+  };
+}
+function blank(n) { return Object.fromEntries(schema.tables[n].fields.map(f => [f.name, ''])); }
+
+const call = (db, req, now = NOW) => apiHandle({ key: KEY, ...req }, { db, now });
+const ok = r => { assert.equal(r.ok, true, JSON.stringify(r)); return r.data; };
+const fail = (r, code) => { assert.equal(r.ok, false); assert.equal(r.error.code, code, JSON.stringify(r.error)); return r.error; };
+
+const readyCopy = db => db.t.Copies.find(c => c.status === 'พร้อมยืม' && !db.t.Loans.some(l => l.copy_id === c.copy_id && l.returned_at === ''));
+const member = db => db.t.Members.find(m => m.status === 'ปกติ' && m.class_level === 'ป.4');
+
+test('ping: ไม่ต้องใช้รหัส และบอกเวอร์ชัน', () => {
+  const db = memoryDb();
+  const r = apiHandle({ action: 'ping' }, { db, now: NOW });
+  const d = ok(r);
+  assert.equal(d.api_version, API_VERSION);
+  assert.equal(d.api_version, Number(db.t.Settings.find(s => s.key === 'api_version').value), 'API_VERSION ต้องตรง Settings.api_version');
+  assert.equal(d.schema_version, schema.version);
+  assert.equal(d.server_time, '2026-10-02T10:00:00+07:00');
+});
+
+test('รหัสเชื่อมต่อ: ผิด/ไม่ส่ง = UNAUTHORIZED, ยังไม่ตั้ง = NOT_CONFIGURED', () => {
+  const db = memoryDb();
+  fail(apiHandle({ action: 'sync' }, { db, now: NOW }), 'UNAUTHORIZED');
+  fail(apiHandle({ action: 'sync', key: 'x' }, { db, now: NOW }), 'UNAUTHORIZED');
+  db.getProp = () => null;
+  fail(call(db, { action: 'sync' }), 'NOT_CONFIGURED');
+});
+
+test('คำขอที่ผิดรูปแบบ: BAD_REQUEST / UNKNOWN_ACTION ไม่ทำให้พัง', () => {
+  const db = memoryDb();
+  fail(apiHandle(null, { db, now: NOW }), 'BAD_REQUEST');
+  fail(apiHandle({}, { db, now: NOW }), 'BAD_REQUEST');
+  fail(call(db, { action: 'dropEverything' }), 'UNKNOWN_ACTION');
+});
+
+test('sync: ครบทุกอย่างที่หน้ายืม-คืนใช้ และ Loans เฉพาะที่ค้างอยู่ พร้อมสถานะเกินกำหนด', () => {
+  const db = memoryDb();
+  const d = ok(call(db, { action: 'sync' }));
+  assert.equal(d.books.length, seed.Books.length);
+  assert.equal(d.copies.length, seed.Copies.length);
+  assert.equal(d.members.length, seed.Members.length);
+  assert.equal(d.settings.school_code, 'PRS');
+  assert.ok(d.loans.length > 0 && d.loans.every(l => l.returned_at === ''));
+  assert.ok(d.loans.some(l => l.status === 'เกินกำหนด'));
+  assert.equal(db.t.Loans.filter(l => l.status === 'เกินกำหนด').length, seed.Loans.filter(l => l.status === 'เกินกำหนด').length, 'sync ต้องไม่เขียนกลับ');
+});
+
+test('borrow: สร้างรายการ เปลี่ยนสถานะเล่ม และเขียน log', () => {
+  const db = memoryDb();
+  const c = readyCopy(db), m = member(db);
+  const d = ok(call(db, { action: 'borrow', copy_id: c.copy_id, member_id: m.member_id, due_date: '2026-10-16', handled_by: 'ครูตาล', device: 'tab1' }));
+  assert.equal(d.duplicate, false);
+  assert.equal(d.loan.status, 'ยืมอยู่');
+  assert.match(d.loan.loan_id, /^L\d{5}$/);
+  assert.equal(d.loan.borrowed_at, '2026-10-02T10:00:00+07:00');
+  assert.equal(db.t.Copies.find(x => x.copy_id === c.copy_id).status, 'ถูกยืม');
+  assert.equal(db.t.Activity_Log.at(-1).action, 'borrow');
+  assert.equal(db.calls.lock, 1, 'การเขียนต้องอยู่ใต้ lock');
+});
+
+test('borrow: เล่มที่ถูกยืมอยู่ ยืมซ้อนไม่ได้ (COPY_ALREADY_LOANED บอกว่าใครยืม)', () => {
+  const db = memoryDb();
+  const active = db.t.Loans.find(l => l.returned_at === '');
+  const e = fail(call(db, { action: 'borrow', copy_id: active.copy_id, member_id: member(db).member_id, due_date: '2026-10-16' }), 'COPY_ALREADY_LOANED');
+  assert.equal(e.details.loan.member_id, active.member_id);
+});
+
+test('borrow: เล่มส่งซ่อม/ไม่พร้อม, ไม่พบเล่ม/สมาชิก, วันที่ผิด', () => {
+  const db = memoryDb();
+  const m = member(db).member_id;
+  const repair = db.t.Copies.find(c => c.status === 'ซ่อม');
+  fail(call(db, { action: 'borrow', copy_id: repair.copy_id, member_id: m, due_date: '2026-10-16' }), 'COPY_NOT_AVAILABLE');
+  fail(call(db, { action: 'borrow', copy_id: 'BPRS69999999', member_id: m, due_date: '2026-10-16' }), 'NOT_FOUND');
+  fail(call(db, { action: 'borrow', copy_id: readyCopy(db).copy_id, member_id: 'MPRS69999999', due_date: '2026-10-16' }), 'NOT_FOUND');
+  fail(call(db, { action: 'borrow', copy_id: readyCopy(db).copy_id, member_id: m, due_date: '16/10/2026' }), 'VALIDATION');
+  fail(call(db, { action: 'borrow', member_id: m, due_date: '2026-10-16' }), 'BAD_REQUEST');
+});
+
+test('borrow: ส่งซ้ำด้วย loan_id เดิม (คิวออฟไลน์) ไม่เพิ่มแถว และใช้ loan_id ซ้ำกับรายการอื่นไม่ได้', () => {
+  const db = memoryDb();
+  const c = readyCopy(db), m = member(db);
+  const req = { action: 'borrow', copy_id: c.copy_id, member_id: m.member_id, due_date: '2026-10-16', loan_id: 'tab1-170000', borrowed_at: '2026-10-02T09:15:00+07:00' };
+  const first = ok(call(db, req));
+  const before = db.t.Loans.length;
+  const second = ok(call(db, req));
+  assert.equal(second.duplicate, true);
+  assert.equal(db.t.Loans.length, before);
+  assert.equal(first.loan.borrowed_at, '2026-10-02T09:15:00+07:00', 'ใช้เวลาที่ยืมจริงตอนออฟไลน์');
+  fail(call(db, { ...req, copy_id: db.t.Copies.find(x => x.status === 'พร้อมยืม' && x.copy_id !== c.copy_id).copy_id }), 'VALIDATION');
+});
+
+test('return: คืนปกติ เล่มกลับเป็นพร้อมยืม; เกินกำหนดนับวันช้า; ส่งซ้ำไม่ error', () => {
+  const db = memoryDb();
+  const overdue = db.t.Loans.find(l => l.status === 'เกินกำหนด');
+  const d = ok(call(db, { action: 'return', copy_id: overdue.copy_id, handled_by: 'ครูตาล' }));
+  assert.equal(d.already_returned, false);
+  assert.equal(d.late_days, 6);
+  assert.equal(d.loan.status, 'คืนแล้ว');
+  assert.equal(db.t.Loans.find(l => l.loan_id === overdue.loan_id).returned_at, '2026-10-02T10:00:00+07:00');
+  assert.equal(db.t.Copies.find(c => c.copy_id === overdue.copy_id).status, 'พร้อมยืม');
+  const again = ok(call(db, { action: 'return', copy_id: overdue.copy_id }));
+  assert.equal(again.already_returned, true);
+  assert.equal(db.t.Activity_Log.filter(l => l.action === 'return').length, 1);
+});
+
+test('return: ไม่ทับสถานะ ซ่อม/สูญหาย ที่ตั้งไว้ระหว่างยืม และไม่พบเล่ม = NOT_FOUND', () => {
+  const db = memoryDb();
+  const loan = db.t.Loans.find(l => l.returned_at === '');
+  db.t.Copies.find(c => c.copy_id === loan.copy_id).status = 'สูญหาย';
+  ok(call(db, { action: 'return', copy_id: loan.copy_id }));
+  assert.equal(db.t.Copies.find(c => c.copy_id === loan.copy_id).status, 'สูญหาย');
+  fail(call(db, { action: 'return', copy_id: 'BPRS69999999' }), 'NOT_FOUND');
+  fail(call(db, { action: 'return', copy_id: loan.copy_id, fine: -5 }), 'VALIDATION');
+});
+
+test('วงจรยืม → คืน → ยืมใหม่ ได้ loan_id ต่อเนื่อง ไม่ซ้ำ', () => {
+  const db = memoryDb();
+  const c = readyCopy(db), m = member(db);
+  const a = ok(call(db, { action: 'borrow', copy_id: c.copy_id, member_id: m.member_id, due_date: '2026-10-16' })).loan.loan_id;
+  ok(call(db, { action: 'return', copy_id: c.copy_id }));
+  const b = ok(call(db, { action: 'borrow', copy_id: c.copy_id, member_id: m.member_id, due_date: '2026-10-16' })).loan.loan_id;
+  assert.notEqual(a, b);
+  assert.equal(new Set(db.t.Loans.map(l => l.loan_id)).size, db.t.Loans.length);
+});
+
+test('renew: เพิ่มจำนวนครั้งและเลื่อนกำหนด; รายการที่คืนแล้วต่อไม่ได้', () => {
+  const db = memoryDb();
+  const loan = db.t.Loans.find(l => l.returned_at === '');
+  const d = ok(call(db, { action: 'renew', loan_id: loan.loan_id, due_date: '2026-10-30' }));
+  assert.equal(d.renew_count, 1);
+  assert.equal(db.t.Loans.find(l => l.loan_id === loan.loan_id).due_date, '2026-10-30');
+  const closed = db.t.Loans.find(l => l.returned_at !== '');
+  fail(call(db, { action: 'renew', loan_id: closed.loan_id, due_date: '2026-10-30' }), 'LOAN_CLOSED');
+  fail(call(db, { action: 'renew', loan_id: 'L99999', due_date: '2026-10-30' }), 'NOT_FOUND');
+});
+
+test('upsert: เพิ่มชื่อเรื่อง → ตัวเล่ม → สมาชิก ระบบออกรหัสถูกต้อง ไม่ซ้ำ', () => {
+  const db = memoryDb();
+  const b = ok(call(db, { action: 'upsert', table: 'Books', row: { title: 'หนังสือใหม่', dewey_class: '500', pub_year: 2566 } }));
+  assert.equal(b.created, true);
+  assert.equal(b.id, 'BK00030');
+  const c1 = ok(call(db, { action: 'upsert', table: 'Copies', row: { book_id: b.id } })).id;
+  const c2 = ok(call(db, { action: 'upsert', table: 'Copies', row: { book_id: b.id } })).id;
+  assert.notEqual(c1, c2);
+  for (const id of [c1, c2]) { const p = barcodeParse(id); assert.ok(p.valid && p.type === 'B' && p.schoolCode === 'PRS'); }
+  assert.equal(db.t.Copies.find(c => c.copy_id === c1).status, 'พร้อมยืม');
+  const m = ok(call(db, { action: 'upsert', table: 'Members', row: { member_type: 'นักเรียน', first_name: 'ทดสอบ', class_level: 'ป.2' } })).id;
+  assert.ok(barcodeParse(m).valid && barcodeParse(m).type === 'M');
+  const row = db.t.Members.find(x => x.member_id === m);
+  assert.equal(row.status, 'ปกติ');
+  assert.equal(row.joined_date, '2026-10-02');
+});
+
+test('upsert: แก้เฉพาะฟิลด์ที่ส่ง; ฟิลด์แปลก/enum ผิด/ขาดฟิลด์บังคับ ถูกปฏิเสธ', () => {
+  const db = memoryDb();
+  const m = member(db);
+  const d = ok(call(db, { action: 'upsert', table: 'Members', row: { member_id: m.member_id, room: '2' } }));
+  assert.equal(d.created, false);
+  assert.equal(db.t.Members.find(x => x.member_id === m.member_id).room, '2');
+  assert.equal(db.t.Members.find(x => x.member_id === m.member_id).first_name, m.first_name);
+  fail(call(db, { action: 'upsert', table: 'Members', row: { member_id: m.member_id, hacked: 1 } }), 'VALIDATION');
+  fail(call(db, { action: 'upsert', table: 'Members', row: { member_id: m.member_id, status: 'เทพ' } }), 'VALIDATION');
+  fail(call(db, { action: 'upsert', table: 'Books', row: { author: 'ไม่มีชื่อเรื่อง' } }), 'VALIDATION');
+  fail(call(db, { action: 'upsert', table: 'Copies', row: { book_id: 'BK99999' } }), 'NOT_FOUND');
+});
+
+test('upsert: เขียน Loans/Settings/Activity_Log ตรง ๆ ไม่ได้; รหัสที่ระบุเองต้องถูก check digit และตรงโรงเรียน', () => {
+  const db = memoryDb();
+  fail(call(db, { action: 'upsert', table: 'Loans', row: { loan_id: 'x' } }), 'VALIDATION');
+  fail(call(db, { action: 'upsert', table: 'Activity_Log', row: { log_id: 'x' } }), 'VALIDATION');
+});
+
+test('upsert: นำเข้าด้วยรหัสเดิม (check digit ผิด / โรงเรียนอื่น) ถูกปฏิเสธ แต่รหัสถูกต้องสร้างได้', () => {
+  const db = memoryDb();
+  const bookId = db.t.Books[0].book_id;
+  const good = barcodeGenerate('B', 'PRS', 2569, 900);
+  const bad = good.slice(0, 11) + String((Number(good[11]) + 1) % 10);
+  const other = barcodeGenerate('B', 'XYZ', 2569, 900);
+  fail(call(db, { action: 'upsert', table: 'Copies', row: { copy_id: bad, book_id: bookId } }), 'VALIDATION');
+  fail(call(db, { action: 'upsert', table: 'Copies', row: { copy_id: other, book_id: bookId } }), 'VALIDATION');
+  assert.equal(ok(call(db, { action: 'upsert', table: 'Copies', row: { copy_id: good, book_id: bookId } })).created, true);
+});
+
+test('upsert: ตั้งสถานะ ถูกยืม เองไม่ได้ และเล่มที่ถูกยืมอยู่เปลี่ยนสถานะเองไม่ได้', () => {
+  const db = memoryDb();
+  const free = readyCopy(db);
+  fail(call(db, { action: 'upsert', table: 'Copies', row: { copy_id: free.copy_id, status: 'ถูกยืม' } }), 'VALIDATION');
+  const out = db.t.Loans.find(l => l.returned_at === '');
+  fail(call(db, { action: 'upsert', table: 'Copies', row: { copy_id: out.copy_id, status: 'พร้อมยืม' } }), 'VALIDATION');
+  assert.equal(ok(call(db, { action: 'upsert', table: 'Copies', row: { copy_id: free.copy_id, status: 'ซ่อม', note: 'ปกติหลุด' } })).created, false);
+});
+
+test('setSetting: แก้ค่าได้ แต่ค่าที่ระบบใช้เอง/คีย์ที่ไม่มี แก้ไม่ได้', () => {
+  const db = memoryDb();
+  ok(call(db, { action: 'setSetting', key_name: 'school_name', value: 'โรงเรียนบ้านทดสอบ' }));
+  assert.equal(db.t.Settings.find(s => s.key === 'school_name').value, 'โรงเรียนบ้านทดสอบ');
+  ok(call(db, { action: 'setSetting', key_name: 'loan_days_p4_6', value: 21 }));
+  assert.equal(db.t.Settings.find(s => s.key === 'loan_days_p4_6').value, '21');
+  for (const k of ['schema_version', 'api_version', 'sample_data']) fail(call(db, { action: 'setSetting', key_name: k, value: '9' }), 'VALIDATION');
+  fail(call(db, { action: 'setSetting', key_name: 'nope', value: '1' }), 'NOT_FOUND');
+});
+
+test('ข้อผิดพลาดที่ไม่คาดคิดในอะแดปเตอร์ กลายเป็น INTERNAL ไม่ทำให้ตอบไม่ได้', () => {
+  const db = memoryDb();
+  db.read = () => { throw new Error('boom'); };
+  const e = fail(call(db, { action: 'sync' }), 'INTERNAL');
+  assert.equal(e.message, 'boom');
+});

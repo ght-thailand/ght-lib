@@ -12,6 +12,7 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('ห้องสมุด')
     .addItem('ติดตั้งระบบครั้งแรก', 'installFirstTime')
+    .addItem('รหัสเชื่อมต่อ (API)', 'showApiKey')
     .addSeparator()
     .addItem('ล้างข้อมูลตัวอย่าง', 'clearSampleData')
     .addToUi();
