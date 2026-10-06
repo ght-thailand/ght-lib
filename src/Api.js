@@ -20,6 +20,7 @@ var API_VERSION = 1; // ต้องตรงกับ api_version ใน Settin
 var API_TZ_OFFSET_MS = 7 * 3600 * 1000; // Asia/Bangkok
 var API_PROTECTED_SETTINGS = ['schema_version', 'api_version', 'sample_data'];
 var API_WRITABLE_TABLES = ['Books', 'Copies', 'Members'];
+var API_MAX_BATCH = 30;
 
 function apiError_(code, message, details) {
   var e = new Error(message);
@@ -161,6 +162,7 @@ var API_ACTIONS_ = {
   'return': { write: true, run: apiReturn_ },
   renew: { write: true, run: apiRenew_ },
   upsert: { write: true, run: apiUpsert_ },
+  upsertMany: { write: true, run: apiUpsertMany_ },
   setSetting: { write: true, run: apiSetSetting_ }
 };
 
@@ -321,6 +323,27 @@ function apiUpsert_(req, ctx) {
   ctx.db.append(table, row);
   apiLog_(ctx, req.handled_by, 'create', table + ':' + row[keyField], '');
   return { id: row[keyField], created: true };
+}
+
+/**
+ * เพิ่ม/แก้หลายแถวในครั้งเดียว (นำเข้าจากไฟล์) — พารามิเตอร์: items = [{ table, row }] ไม่เกิน API_MAX_BATCH
+ * ทำทีละรายการตามลำดับใต้ lock เดียว; รายการที่ไม่ผ่านไม่ทำให้รายการอื่นล้ม (ไม่ใช่ transaction)
+ * ตอบ results[i] = { ok:true, id, created } | { ok:false, code, message } ตรงลำดับกับ items
+ */
+function apiUpsertMany_(req, ctx) {
+  var items = req.items;
+  if (!Array.isArray(items) || !items.length) throw apiError_('BAD_REQUEST', 'ต้องระบุ items เป็นรายการอย่างน้อย 1 รายการ');
+  if (items.length > API_MAX_BATCH) throw apiError_('VALIDATION', 'ส่งได้ครั้งละไม่เกิน ' + API_MAX_BATCH + ' รายการ');
+  var results = items.map(function (it) {
+    try {
+      var out = apiUpsert_({ table: it && it.table, row: it && it.row, handled_by: req.handled_by }, ctx);
+      return { ok: true, id: out.id, created: out.created };
+    } catch (e) {
+      if (e && e.apiCode) return { ok: false, code: e.apiCode, message: e.message };
+      throw e;
+    }
+  });
+  return { results: results };
 }
 
 /** แก้ค่าตั้งค่า — พารามิเตอร์: key_name (ชื่อค่า), value; ค่าที่ระบบใช้เอง (เวอร์ชัน ฯลฯ) แก้ไม่ได้ */

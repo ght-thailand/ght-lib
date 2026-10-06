@@ -47,6 +47,7 @@ const out = await res.json();   // { ok, api_version, data | error }
 | `return` | `copy_id`; ไม่บังคับ `returned_at`, `fine`, `handled_by`, `device` | `{ loan, late_days, already_returned }` |
 | `renew` | `loan_id`, `due_date` | `{ loan_id, due_date, renew_count }` |
 | `upsert` | `table` (Books/Copies/Members), `row` | `{ id, created }` |
+| `upsertMany` | `items`: `[{table, row}]` ไม่เกิน 30 รายการ | `{ results: [{ok, id, created}|{ok:false, code, message}] }` |
 | `setSetting` | `key_name`, `value` | – |
 
 หมายเหตุ
@@ -55,6 +56,7 @@ const out = await res.json();   // { ok, api_version, data | error }
 - `return`: ไม่มีรายการค้างของเล่มนั้น ถือว่าคืนไปแล้ว (`already_returned: true`) ไม่ใช่ error เพื่อให้คิวออฟไลน์ส่งซ้ำได้ เล่มจะกลับเป็น "พร้อมยืม" เฉพาะที่สถานะเดิมคือ "ถูกยืม" (ไม่ทับ ซ่อม/สูญหาย)
 - `upsert`: ไม่ส่งรหัส = สร้างใหม่และออกรหัสให้ (`BKnnnnn` หรือบาร์โค้ดตามชนิด+รหัสโรงเรียน+ปี) ส่งรหัสที่มีอยู่ = แก้เฉพาะฟิลด์ที่ส่ง ส่งรหัสใหม่เอง (เช่นนำเข้าข้อมูลเดิม) ต้องถูก check digit และตรงรหัสโรงเรียน
   ห้ามตั้งสถานะ "ถูกยืม" ด้วยมือ และเปลี่ยนสถานะเล่มที่กำลังถูกยืมไม่ได้ ส่วน Loans / Activity_Log เขียนผ่านตรง ๆ ไม่ได้
+- `upsertMany`: กติกาเดียวกับ `upsert` ต่อรายการ แต่**ไม่ใช่ transaction** — รายการที่ผิดไม่ทำให้รายการอื่นล้ม ดูผลทีละรายการใน `results` (ลำดับตรงกับ `items`) ใช้ตอนนำเข้าข้อมูลจำนวนมาก
 - `setSetting`: แก้ `schema_version`, `api_version`, `sample_data` ไม่ได้
 
 ## รหัสข้อผิดพลาด

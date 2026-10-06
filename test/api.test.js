@@ -218,3 +218,25 @@ test('ข้อผิดพลาดที่ไม่คาดคิดใน�
   const e = fail(call(db, { action: 'sync' }), 'INTERNAL');
   assert.equal(e.message, 'boom');
 });
+
+test('upsertMany: เพิ่มหลายแถวต่อเนื่อง รหัสไม่ซ้ำ; แถวเสียไม่ทำให้แถวอื่นล้ม; เกินขนาดชุดถูกปฏิเสธ', () => {
+  const db = memoryDb();
+  const books0 = db.t.Books.length;
+  const r = ok(call(db, { action: 'upsertMany', items: [
+    { table: 'Books', row: { title: 'เล่มทดสอบ ก' } },
+    { table: 'Books', row: { title: '' } },
+    { table: 'Books', row: { title: 'เล่มทดสอบ ข' } },
+    { table: 'Books', row: { title: 'เล่มทดสอบ ค' } }
+  ] }));
+  assert.deepEqual(r.results.map(x => x.ok), [true, false, true, true]);
+  assert.equal(db.t.Books.length, books0 + 3);
+  const ids = r.results.filter(x => x.ok).map(x => x.id);
+  assert.equal(new Set(ids).size, ids.length);
+  const bookId = ids[0];
+  const c = ok(call(db, { action: 'upsertMany', items: [{ table: 'Copies', row: { book_id: bookId } }, { table: 'Copies', row: { book_id: bookId } }, { table: 'Copies', row: { book_id: 'BK99999' } }] }));
+  assert.equal(c.results[0].ok && c.results[1].ok, true);
+  assert.notEqual(c.results[0].id, c.results[1].id);
+  assert.equal(c.results[2].code, 'NOT_FOUND');
+  fail(call(db, { action: 'upsertMany', items: Array.from({ length: 31 }, () => ({ table: 'Books', row: { title: 'x' } })) }), 'VALIDATION');
+  fail(call(db, { action: 'upsertMany', items: [] }), 'BAD_REQUEST');
+});

@@ -91,11 +91,47 @@
   video { width: 100%; border-radius: 12px; background: #000; max-height: 50vh; }
   .cam-msg { margin-top: 8px; min-height: 1.5em; font-weight: 700; }
   .setup { max-width: 560px; margin: 24px auto; }
+
+  nav#nav { display: flex; gap: 6px; }
+  nav#nav[hidden] { display: none; }
+  nav#nav button { font: inherit; font-size: 16px; border: 0; border-radius: 999px; padding: 6px 16px; cursor: pointer; background: rgba(255,255,255,.18); color: #fff; }
+  nav#nav button.on { background: #fff; color: var(--brand); font-weight: 700; }
+  .reg { max-width: 1000px; margin: 16px auto; padding: 0 20px; }
+  .reg[hidden] { display: none; }
+  @media (max-width: 860px) { .reg { padding: 0 12px; } }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .toolbar input[type=search] { flex: 1; min-width: 180px; font: inherit; padding: 10px 14px; border: 2px solid var(--line); border-radius: 10px; }
+  .toolbar .btn { min-height: 44px; font-size: 16px; }
+  .offline-note { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 15px; }
+  li.item .act { align-self: center; padding-right: 10px; display: flex; gap: 6px; }
+  .mini { font: inherit; font-size: 14px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 4px 12px; cursor: pointer; color: var(--ink); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+  label.f select, label.f textarea { display: block; width: 100%; font: inherit; font-size: 17px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; margin-top: 4px; color: var(--ink); background: #fff; }
+  label.f textarea { min-height: 90px; font-size: 15px; }
+  dialog.wide { max-width: min(760px, 96vw); max-height: 94vh; overflow: auto; }
+  dialog h4 { margin: 16px 0 4px; font-size: 16px; color: var(--muted); }
+  .copyrow { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 6px; align-items: center; margin-top: 6px; font-size: 15px; }
+  .copyrow select, .copyrow input { font: inherit; font-size: 15px; padding: 6px 8px; border: 2px solid var(--line); border-radius: 8px; width: 100%; min-width: 0; }
+  @media (max-width: 560px) { .copyrow { grid-template-columns: 1fr 1fr; } }
+  .err { color: var(--bad); font-size: 15px; margin-top: 8px; white-space: pre-line; }
+  .sum { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .sum span { padding: 4px 14px; border-radius: 999px; font-weight: 700; font-size: 15px; }
+  .sum .c { background: var(--ok-bg); color: var(--ok); } .sum .s { background: #e9edf1; color: var(--muted); } .sum .e { background: var(--bad-bg); color: var(--bad); }
+  table.pv { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 6px; }
+  table.pv th, table.pv td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  .scroll { max-height: 34vh; overflow: auto; }
+  .ids { font-family: Consolas, monospace; font-size: 15px; background: #f4f6f8; border-radius: 8px; padding: 8px 10px; max-height: 28vh; overflow: auto; user-select: all; }
 </style>
 </head>
 <body>
 <header>
   <h1><span class="school" id="school"></span>ยืม - คืนหนังสือ</h1>
+  <nav id="nav" hidden>
+    <button data-tab="loan" class="on">ยืม-คืน</button>
+    <button data-tab="books">หนังสือ</button>
+    <button data-tab="members">สมาชิก</button>
+  </nav>
   <button class="pill wait" id="net">● กำลังเชื่อมต่อ…</button>
 </header>
 
@@ -119,6 +155,32 @@
   <section class="card" id="memberCard"></section>
 </main>
 
+<section class="reg" id="booksView" hidden>
+  <div class="card">
+    <div class="toolbar">
+      <input type="search" id="bookQ" placeholder="ค้นหาชื่อเรื่อง ผู้แต่ง เลขหมู่ รหัสเล่ม" aria-label="ค้นหาหนังสือ">
+      <button class="btn small" id="bookAdd">➕ เพิ่มหนังสือ</button>
+      <button class="btn small alt" id="bookImp">📥 นำเข้าจากไฟล์</button>
+    </div>
+    <div class="offline-note" id="bookOff" hidden>ตอนนี้ออฟไลน์ — ดูรายการได้ แต่เพิ่ม/แก้ไขต้องต่ออินเทอร์เน็ต</div>
+    <div class="hint" id="bookCount"></div>
+    <ul class="items" id="bookList"></ul>
+  </div>
+</section>
+
+<section class="reg" id="membersView" hidden>
+  <div class="card">
+    <div class="toolbar">
+      <input type="search" id="memQ" placeholder="ค้นหาชื่อ ชื่อเล่น ชั้น รหัสสมาชิก" aria-label="ค้นหาสมาชิก">
+      <button class="btn small" id="memAdd">➕ เพิ่มสมาชิก</button>
+      <button class="btn small alt" id="memImp">📥 นำเข้าจากไฟล์</button>
+    </div>
+    <div class="offline-note" id="memOff" hidden>ตอนนี้ออฟไลน์ — ดูรายการได้ แต่เพิ่ม/แก้ไขต้องต่ออินเทอร์เน็ต</div>
+    <div class="hint" id="memCount"></div>
+    <ul class="items" id="memList"></ul>
+  </div>
+</section>
+
 <section class="card setup" id="setupView" hidden>
   <h2>เชื่อมต่อกับระบบห้องสมุดของโรงเรียน</h2>
   <p>ใส่ที่อยู่เว็บแอป (URL) และรหัสเชื่อมต่อ ซึ่งได้จากเมนู ห้องสมุด → รหัสเชื่อมต่อ (API) ใน Google Sheet ของโรงเรียน (ดูวิธีใน docs/02-api.md)</p>
@@ -140,6 +202,74 @@
     <button class="btn small alt" id="editCfg">ตั้งค่าการเชื่อมต่อ</button>
     <button class="btn small alt" id="closeStatus">ปิด</button>
   </div>
+</dialog>
+
+<dialog id="bookDlg" class="wide">
+  <h3 id="bookTitle">เพิ่มหนังสือ</h3>
+  <label class="f">ชื่อเรื่อง *<input id="bTitle" autocomplete="off"></label>
+  <div class="grid2">
+    <label class="f">ผู้แต่ง<input id="bAuthor" autocomplete="off"></label>
+    <label class="f">สำนักพิมพ์<input id="bPublisher" autocomplete="off"></label>
+    <label class="f">ปีพิมพ์ (พ.ศ.)<input id="bYear" inputmode="numeric" autocomplete="off"></label>
+    <label class="f">ISBN<input id="bIsbn" autocomplete="off"></label>
+    <label class="f">เลขหมู่ (เช่น 895.911 หรือ 004)<input id="bDewey" autocomplete="off"></label>
+    <label class="f">เลขผู้แต่ง (ว่างไว้ = ใช้พยัญชนะตัวแรกของนามสกุลผู้แต่ง)<input id="bAcode" autocomplete="off"></label>
+  </div>
+  <div class="hint" id="bCall"></div>
+  <div id="bNew">
+    <h4>ตัวเล่ม</h4>
+    <div class="grid2">
+      <label class="f">จำนวนเล่ม<input id="bCopies" type="number" min="1" max="50" value="1"></label>
+      <label class="f">ที่เก็บ (ตู้/ชั้น)<input id="bShelf" autocomplete="off"></label>
+      <label class="f">ราคา (บาท)<input id="bPrice" inputmode="decimal" autocomplete="off"></label>
+      <label class="f">แหล่งที่มา<select id="bSource"></select></label>
+    </div>
+  </div>
+  <div id="bEdit" hidden>
+    <h4>ตัวเล่มของเรื่องนี้</h4>
+    <div id="bCopyList"></div>
+    <label class="f" style="max-width:240px">เพิ่มตัวเล่มอีก (เล่ม)<input id="bMore" type="number" min="0" max="50" value="0"></label>
+  </div>
+  <div class="err" id="bErr"></div>
+  <div class="row"><button class="btn" id="bSave">บันทึก</button><button class="btn alt" id="bCancel">ยกเลิก</button></div>
+</dialog>
+
+<dialog id="memDlg" class="wide">
+  <h3 id="memTitle">เพิ่มสมาชิก</h3>
+  <div class="hint" id="mId"></div>
+  <div class="grid2">
+    <label class="f">คำนำหน้า<input id="mPrefix" placeholder="ด.ช. ด.ญ. นาย นาง นางสาว" autocomplete="off"></label>
+    <label class="f">ชื่อ *<input id="mFirst" autocomplete="off"></label>
+    <label class="f">นามสกุล<input id="mLast" autocomplete="off"></label>
+    <label class="f">ชื่อเล่น<input id="mNick" autocomplete="off"></label>
+    <label class="f">ประเภท<select id="mType"></select></label>
+    <label class="f">ชั้น<select id="mClass"></select></label>
+    <label class="f">ห้อง<input id="mRoom" autocomplete="off"></label>
+    <label class="f">รหัสนักเรียน (ของโรงเรียน)<input id="mCode" autocomplete="off"></label>
+    <label class="f">ติดต่อผู้ปกครอง<input id="mGuard" autocomplete="off"></label>
+    <label class="f" id="mStatusBox">สถานะ<select id="mStatus"></select></label>
+  </div>
+  <div class="err" id="mErr"></div>
+  <div class="row"><button class="btn" id="mSave">บันทึก</button><button class="btn alt" id="mCancel">ยกเลิก</button></div>
+</dialog>
+
+<dialog id="impDlg" class="wide">
+  <h3 id="impTitle">นำเข้าจากไฟล์</h3>
+  <p class="hint" id="impHelp"></p>
+  <div class="row" style="margin-top:6px">
+    <button class="btn small alt" id="impTpl">⬇ โหลดไฟล์ตัวอย่าง</button>
+    <label class="btn small alt" style="display:inline-flex;align-items:center;cursor:pointer">เลือกไฟล์ CSV<input type="file" id="impFile" accept=".csv,.tsv,.txt,text/csv" hidden></label>
+  </div>
+  <label class="f">หรือวางข้อมูลที่คัดลอกจาก Excel (แถวแรกเป็นหัวตาราง)<textarea id="impText" spellcheck="false"></textarea></label>
+  <div id="impResult"></div>
+  <div id="impPreview"></div>
+  <div class="row"><button class="btn" id="impGo" disabled>นำเข้า</button><button class="btn alt" id="impClose">ปิด</button></div>
+</dialog>
+
+<dialog id="infoDlg" class="wide">
+  <h3 id="infoTitle"></h3>
+  <div id="infoBody"></div>
+  <div class="row"><button class="btn alt small" id="infoCopy" hidden>คัดลอกรหัส</button><button class="btn small" id="infoClose">ปิด</button></div>
 </dialog>
 
 <dialog id="camDlg">
@@ -369,7 +499,12 @@
       };
     }
 
-    return { setData: setData, scan: scan, finishSession: finishSession, hasActiveSession: hasActiveSession, view: view };
+    function getData() {
+      function vals(o) { return Object.keys(o).map(function (k) { return o[k]; }); }
+      return { settings: settings, books: vals(books), copies: vals(copies), members: vals(members), hasData: hasData };
+    }
+
+    return { setData: setData, getData: getData, scan: scan, finishSession: finishSession, hasActiveSession: hasActiveSession, view: view };
   }
 
   /* ---------- ที่เก็บชั่วคราวสำหรับเทสต์ (ของจริงคือ IndexedDB ใน app.html) ---------- */
@@ -526,6 +661,415 @@
   };
 });
 
+/**
+ * ทะเบียนหนังสือและสมาชิก — ตรรกะล้วน ๆ (ไม่แตะ DOM) ใช้ได้ทั้งในหน้าเว็บและเทสต์ใน Node
+ *  - parseCsv: อ่าน CSV/TSV (วางจาก Excel ได้) รองรับ BOM, เครื่องหมายคำพูด, ตัวเลขไทย
+ *  - bookFromRow / memberFromRow: แปลง 1 แถวดิบ → แถวตาม schema + รายการข้อผิดพลาด/คำเตือน
+ *  - planBooks / planMembers: เทียบกับข้อมูลเดิมเพื่อข้ามรายการซ้ำ
+ *  - importBooks / importMembers: ส่งขึ้นระบบเป็นชุด ๆ ผ่าน action upsertMany
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.GHTRegistry = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // ต้องตรงกับ schema/tables.json — มีเทสต์เทียบ
+  var ENUMS = {
+    class_level: ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'],
+    member_type: ['นักเรียน', 'ครู', 'บุคลากร', 'ชุมชน'],
+    member_status: ['ปกติ', 'ระงับสิทธิ์', 'จบการศึกษา', 'ย้ายออก'],
+    copy_source: ['ซื้อ', 'บริจาค', 'ได้รับจัดสรร'],
+    copy_condition: ['ดี', 'ชำรุดเล็กน้อย', 'ชำรุดมาก'],
+    copy_status: ['พร้อมยืม', 'ถูกยืม', 'จอง', 'ซ่อม', 'สูญหาย', 'จำหน่ายออก']
+  };
+  var SPECIAL_DEWEY = ['ด', 'ย', 'น', 'รส', 'อ'];
+  var MAX_COPIES_PER_ROW = 50;
+  var BATCH = 25;                       // ต้องไม่เกิน API_MAX_BATCH (30) ของหลังบ้าน
+
+  /* ---------- ตัวช่วยข้อความ ---------- */
+
+  function asciiDigits(s) { return String(s).replace(/[๐-๙]/g, function (c) { return String(c.charCodeAt(0) - 0x0E50); }); }
+  function clean(v) { return v === undefined || v === null ? '' : asciiDigits(String(v)).replace(/\s+/g, ' ').trim(); }
+  function cleanKeep(v) { return v === undefined || v === null ? '' : String(v).replace(/\s+/g, ' ').trim(); }   // ไม่แปลงเลขไทย (ชื่อ/ข้อความ)
+  function headerKey(h) { return String(h || '').replace(/^﻿/, '').toLowerCase().replace(/[\s_\-\.()]/g, ''); }
+
+  /* ---------- CSV ---------- */
+
+  /** คืน { headers, rows:[{หัว: ค่า, __line}] } — ตัวคั่นเดาจากบรรทัดแรก (, ; หรือ Tab) */
+  function parseCsv(text) {
+    text = String(text || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+    var first = text.split('\n', 1)[0] || '';
+    var delim = ',', bestN = 0;
+    [['\t', (first.match(/\t/g) || []).length], [';', (first.match(/;/g) || []).length], [',', (first.match(/,/g) || []).length]]
+      .forEach(function (d) { if (d[1] > bestN) { delim = d[0]; bestN = d[1]; } });
+    var table = [], lines = [], row = [], cell = '', q = false, i = 0, c, ln = 1, rowLn = 1;
+    function endRow() {
+      row.push(cell); cell = '';
+      if (row.some(function (x) { return x.trim() !== ''; })) { table.push(row); lines.push(rowLn); }
+      row = [];
+    }
+    for (; i < text.length; i++) {
+      c = text[i];
+      if (c === '\n') ln++;
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c;
+      } else if (c === '"' && cell === '') q = true;
+      else if (c === delim) { row.push(cell); cell = ''; }
+      else if (c === '\n') { endRow(); rowLn = ln; }
+      else cell += c;
+    }
+    endRow();
+    if (!table.length) return { headers: [], rows: [] };
+    var headers = table[0].map(function (h) { return h.trim(); });
+    return {
+      headers: headers,
+      rows: table.slice(1).map(function (r, n) {
+        var o = { __line: lines[n + 1] };   // เลขบรรทัดจริงในไฟล์
+        headers.forEach(function (h, k) { if (h) o[h] = r[k] === undefined ? '' : r[k]; });
+        return o;
+      })
+    };
+  }
+
+  /** CSV ที่ครูโหลดไปแก้ใน Excel ได้ (มี BOM ให้ Excel อ่านภาษาไทยถูก) */
+  function toCsv(headers, rows) {
+    function q(v) { v = v === undefined || v === null ? '' : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    return '﻿' + [headers.map(q).join(',')].concat(rows.map(function (r) { return r.map(q).join(','); })).join('\r\n') + '\r\n';
+  }
+
+  /* ---------- ชื่อหัวคอลัมน์ที่รับ (ไทย/อังกฤษ) ---------- */
+
+  var BOOK_ALIASES = {
+    title: ['title', 'ชื่อเรื่อง', 'ชื่อหนังสือ', 'ชื่อ'],
+    author: ['author', 'ผู้แต่ง', 'ผู้เขียน'],
+    translator: ['translator', 'ผู้แปล'],
+    publisher: ['publisher', 'สำนักพิมพ์', 'ผู้จัดพิมพ์'],
+    pub_year: ['pubyear', 'ปีพิมพ์', 'ปีที่พิมพ์', 'พศ', 'ปี'],
+    isbn: ['isbn'],
+    edition: ['edition', 'พิมพ์ครั้งที่', 'ครั้งที่พิมพ์'],
+    pages: ['pages', 'จำนวนหน้า', 'หน้า'],
+    dewey_full: ['deweyfull', 'dewey', 'เลขหมู่', 'หมวดดิวอี้', 'เลขดิวอี้', 'หมู่'],
+    author_code: ['authorcode', 'เลขผู้แต่ง', 'รหัสผู้แต่ง'],
+    reading_level: ['readinglevel', 'ระดับการอ่าน', 'ระดับชั้น'],
+    keywords: ['keywords', 'คำสำคัญ', 'คำค้น'],
+    summary: ['summary', 'เรื่องย่อ', 'สรุป'],
+    copies: ['copies', 'จำนวนเล่ม', 'จำนวน', 'เล่ม'],
+    price: ['price', 'ราคา'],
+    shelf: ['shelf', 'ที่เก็บ', 'ชั้นวาง', 'ตู้'],
+    source: ['source', 'แหล่งที่มา', 'ที่มา'],
+    acquired_date: ['acquireddate', 'วันที่ได้รับ', 'วันที่ลงทะเบียน'],
+    condition: ['condition', 'สภาพ']
+  };
+  var MEMBER_ALIASES = {
+    fullname: ['ชื่อสกุล', 'ชื่อนามสกุล', 'fullname', 'name'],
+    student_code: ['studentcode', 'รหัสนักเรียน', 'เลขประจำตัว', 'เลขประจำตัวนักเรียน', 'รหัส'],
+    prefix: ['prefix', 'คำนำหน้า', 'คำนำหน้าชื่อ'],
+    first_name: ['firstname', 'ชื่อจริง', 'ชื่อ'],
+    last_name: ['lastname', 'นามสกุล', 'สกุล'],
+    nickname: ['nickname', 'ชื่อเล่น'],
+    class_level: ['classlevel', 'ชั้น', 'ระดับชั้น', 'ชั้นเรียน'],
+    room: ['room', 'ห้อง'],
+    member_type: ['membertype', 'ประเภท', 'ประเภทสมาชิก'],
+    guardian_contact: ['guardiancontact', 'ผู้ปกครอง', 'เบอร์ผู้ปกครอง', 'ติดต่อผู้ปกครอง', 'เบอร์โทร']
+  };
+
+  /** แปลงแถวดิบ (หัวคอลัมน์ไทย/อังกฤษ) → { field: ค่าดิบ } */
+  function mapHeaders(raw, aliases) {
+    var lookup = {};
+    Object.keys(aliases).forEach(function (f) { aliases[f].forEach(function (a) { if (!(headerKey(a) in lookup)) lookup[headerKey(a)] = f; }); });
+    var out = { __line: raw.__line, __mapped: true };
+    var unknown = [];
+    Object.keys(raw).forEach(function (h) {
+      if (h === '__line' || h === '__mapped') return;
+      var f = lookup[headerKey(h)];
+      if (f) { if (out[f] === undefined || out[f] === '') out[f] = raw[h]; } else if (String(raw[h] || '').trim() !== '') unknown.push(h);
+    });
+    out.__unknown = unknown;
+    return out;
+  }
+
+  /** หัวคอลัมน์ที่ระบบไม่รู้จัก (ไว้เตือนครู ไม่ใช่ข้อผิดพลาด) */
+  function unknownHeaders(headers, aliases) {
+    var known = {};
+    Object.keys(aliases).forEach(function (f) { aliases[f].forEach(function (a) { known[headerKey(a)] = 1; }); });
+    return headers.filter(function (h) { return h && !known[headerKey(h)]; });
+  }
+
+  /* ---------- ปรับค่าให้เป็นมาตรฐาน ---------- */
+
+  /** '' = ว่าง, null = อ่านไม่ออก */
+  function normalizeClass(v) {
+    var s = clean(v).replace(/\s/g, '');
+    if (!s) return '';
+    var m = /^(?:ป|ป\.|ประถม(?:ศึกษา)?(?:ปีที่)?|p|grade)\.?([1-6])$/i.exec(s);
+    if (m) return 'ป.' + m[1];
+    m = /^(?:อ|อ\.|อนุบาล(?:ปีที่)?|k)\.?([1-3])$/i.exec(s);
+    if (m) return 'อ.' + m[1];
+    return ENUMS.class_level.indexOf(s) >= 0 ? s : null;
+  }
+  function normalizeEnum(v, list, synonyms) {
+    var s = cleanKeep(v);
+    if (!s) return '';
+    if (list.indexOf(s) >= 0) return s;
+    if (synonyms && synonyms[s]) return synonyms[s];
+    return null;
+  }
+  var MEMBER_TYPE_SYN = { 'นร': 'นักเรียน', 'นร.': 'นักเรียน', 'เด็ก': 'นักเรียน', 'อาจารย์': 'ครู', 'ครู/อาจารย์': 'ครู', 'เจ้าหน้าที่': 'บุคลากร', 'ผู้ปกครอง': 'ชุมชน' };
+  var SOURCE_SYN = { 'จัดซื้อ': 'ซื้อ', 'รับบริจาค': 'บริจาค', 'จัดสรร': 'ได้รับจัดสรร', 'สพฐ': 'ได้รับจัดสรร', 'สพฐ.': 'ได้รับจัดสรร' };
+
+  function deweyClassOf(full) {
+    var s = clean(full);
+    if (!s) return '';
+    if (SPECIAL_DEWEY.indexOf(s) >= 0) return s;
+    var m = /^(\d)\d{0,2}(\.\d+)?$/.exec(s);
+    return m ? m[1] + '00' : null;
+  }
+  function buildCallNumber(deweyFull, authorCode, year) {
+    if (!clean(deweyFull)) return '';
+    return [clean(deweyFull), cleanKeep(authorCode), clean(year)].filter(Boolean).join(' ');
+  }
+  /** พยัญชนะตัวแรกของนามสกุลผู้แต่ง (ข้ามสระนำหน้า) — ครูแก้เองได้ */
+  function suggestAuthorCode(author) {
+    var parts = cleanKeep(author).split(' ').filter(Boolean);
+    var s = parts.length ? parts[parts.length - 1] : '';
+    var m = /[ก-ฮ]/.exec(s);
+    return m ? m[0] : '';
+  }
+
+  /* ---------- หนังสือ ---------- */
+
+  function bookFromRow(raw) {
+    var r = raw.__mapped ? raw : mapHeaders(raw, BOOK_ALIASES);
+    var errors = [], warnings = [];
+    var title = cleanKeep(r.title);
+    if (!title) errors.push('ไม่มีชื่อเรื่อง');
+    var row = { title: title };
+    ['author', 'translator', 'publisher', 'edition', 'keywords', 'summary', 'reading_level'].forEach(function (k) { if (cleanKeep(r[k])) row[k] = cleanKeep(r[k]); });
+    if (clean(r.isbn)) row.isbn = clean(r.isbn).replace(/[\s-]/g, '');
+    ['pub_year', 'pages'].forEach(function (k) {
+      var v = clean(r[k]);
+      if (!v) return;
+      if (!/^\d+$/.test(v)) errors.push(k === 'pub_year' ? 'ปีพิมพ์ต้องเป็นตัวเลข' : 'จำนวนหน้าต้องเป็นตัวเลข'); else row[k] = Number(v);
+    });
+    if (row.pub_year && (row.pub_year < 1800 || row.pub_year > 2700)) warnings.push('ปีพิมพ์ ' + row.pub_year + ' ดูผิดปกติ');
+    var full = clean(r.dewey_full);
+    if (full) {
+      var dc = deweyClassOf(full);
+      if (dc === null) errors.push('เลขหมู่ "' + full + '" ไม่ถูกต้อง (ตัวอย่าง 895.911 หรือ 004 หรือ ด ย น รส อ)');
+      else { row.dewey_full = full; row.dewey_class = dc; }
+    } else warnings.push('ไม่มีเลขหมู่ — จะไม่มีสีแถบและเลขเรียกหนังสือ');
+    var ac = cleanKeep(r.author_code);
+    if (!ac && row.author) ac = suggestAuthorCode(row.author);
+    if (ac) row.author_code = ac;
+    var cn = buildCallNumber(row.dewey_full, row.author_code, row.pub_year);
+    if (cn) row.call_number = cn;
+
+    var copies = 1;
+    if (clean(r.copies)) {
+      if (!/^\d+$/.test(clean(r.copies))) errors.push('จำนวนเล่มต้องเป็นตัวเลข');
+      else copies = Number(clean(r.copies));
+    }
+    if (copies > MAX_COPIES_PER_ROW) errors.push('จำนวนเล่มเกิน ' + MAX_COPIES_PER_ROW + ' ต่อชื่อเรื่อง');
+    var copy = {};
+    if (clean(r.price)) { if (!/^\d+(\.\d+)?$/.test(clean(r.price))) errors.push('ราคาต้องเป็นตัวเลข'); else copy.price = Number(clean(r.price)); }
+    if (cleanKeep(r.shelf)) copy.shelf = cleanKeep(r.shelf);
+    var src = normalizeEnum(r.source, ENUMS.copy_source, SOURCE_SYN);
+    if (src === null) errors.push('แหล่งที่มาต้องเป็น ' + ENUMS.copy_source.join('/')); else if (src) copy.source = src;
+    var cond = normalizeEnum(r.condition, ENUMS.copy_condition);
+    if (cond === null) errors.push('สภาพต้องเป็น ' + ENUMS.copy_condition.join('/')); else if (cond) copy.condition = cond;
+    var ad = clean(r.acquired_date);
+    if (ad) { if (!/^\d{4}-\d{2}-\d{2}$/.test(ad)) errors.push('วันที่ได้รับต้องเป็น ปปปป-ดด-วว'); else copy.acquired_date = ad; }
+    return { line: raw.__line || 0, row: row, copy: copy, copies: copies, errors: errors, warnings: warnings, unknown: r.__unknown || [] };
+  }
+
+  function normTitle(s) { return cleanKeep(s).toLowerCase().replace(/\s/g, ''); }
+
+  /** action: create | attach (มีชื่อเรื่องแต่ยังไม่มีตัวเล่ม) | skip (ซ้ำ) | error */
+  function planBooks(rawRows, existingBooks, existingCopies) {
+    var byIsbn = {}, byTitle = {}, hasCopy = {};
+    (existingCopies || []).forEach(function (c) { hasCopy[c.book_id] = true; });
+    (existingBooks || []).forEach(function (b) {
+      if (b.isbn) byIsbn[clean(b.isbn)] = b;
+      byTitle[normTitle(b.title) + '|' + normTitle(b.author)] = b;
+    });
+    var seen = {};
+    return rawRows.map(function (raw) {
+      var p = bookFromRow(raw);
+      if (p.errors.length) { p.action = 'error'; return p; }
+      var tk = normTitle(p.row.title) + '|' + normTitle(p.row.author);
+      var key = p.row.isbn || tk;
+      var hit = (p.row.isbn && byIsbn[p.row.isbn]) || byTitle[tk];
+      if (seen[key] || seen[tk]) { p.action = 'skip'; p.reason = 'ซ้ำกับบรรทัด ' + (seen[key] || seen[tk]) + ' ในไฟล์เดียวกัน'; return p; }
+      seen[key] = p.line; seen[tk] = p.line;
+      if (hit) {
+        if (hasCopy[hit.book_id]) { p.action = 'skip'; p.reason = 'มีในระบบแล้ว (' + hit.book_id + ')'; }
+        else { p.action = 'attach'; p.book_id = hit.book_id; p.reason = 'มีชื่อเรื่องแล้วแต่ยังไม่มีตัวเล่ม'; }
+        return p;
+      }
+      p.action = 'create';
+      return p;
+    });
+  }
+
+  /* ---------- สมาชิก ---------- */
+
+  var PREFIXES = ['เด็กชาย', 'เด็กหญิง', 'ด.ช.', 'ด.ญ.', 'ดช.', 'ดญ.', 'นางสาว', 'น.ส.', 'นาง', 'นาย', 'ครู'];
+  var PREFIX_SHORT = { 'เด็กชาย': 'ด.ช.', 'เด็กหญิง': 'ด.ญ.', 'ดช.': 'ด.ช.', 'ดญ.': 'ด.ญ.', 'นางสาว': 'น.ส.' };
+
+  function splitFullName(s) {
+    s = cleanKeep(s);
+    var prefix = '';
+    for (var i = 0; i < PREFIXES.length; i++) {
+      if (s.indexOf(PREFIXES[i]) === 0) { prefix = PREFIXES[i]; s = s.slice(prefix.length).trim(); break; }
+    }
+    var parts = s.split(' ');
+    return { prefix: PREFIX_SHORT[prefix] || prefix, first_name: parts[0] || '', last_name: parts.slice(1).join(' ') };
+  }
+
+  function memberFromRow(raw) {
+    var r = raw.__mapped ? raw : mapHeaders(raw, MEMBER_ALIASES);
+    var errors = [], warnings = [];
+    var row = {};
+    var fn = cleanKeep(r.first_name);
+    if (cleanKeep(r.fullname) && !fn) {
+      var n = splitFullName(r.fullname);
+      row.prefix = n.prefix; row.first_name = n.first_name; row.last_name = n.last_name;
+      if (cleanKeep(r.prefix)) row.prefix = cleanKeep(r.prefix);
+    } else if (fn && !cleanKeep(r.prefix) && PREFIXES.some(function (p) { return fn.indexOf(p) === 0 && fn.length > p.length; })) {
+      var n2 = splitFullName(fn + (cleanKeep(r.last_name) ? ' ' + cleanKeep(r.last_name) : ''));
+      row.prefix = n2.prefix; row.first_name = n2.first_name; row.last_name = n2.last_name;
+    } else {
+      row.prefix = cleanKeep(r.prefix); row.first_name = fn; row.last_name = cleanKeep(r.last_name);
+    }
+    if (!row.first_name) errors.push('ไม่มีชื่อ');
+    if (cleanKeep(r.nickname)) row.nickname = cleanKeep(r.nickname);
+    if (clean(r.room)) row.room = clean(r.room);
+    if (clean(r.guardian_contact)) row.guardian_contact = clean(r.guardian_contact);
+    if (clean(r.student_code)) row.student_code = clean(r.student_code);
+    var cls = normalizeClass(r.class_level);
+    if (cls === null) errors.push('ชั้น "' + cleanKeep(r.class_level) + '" อ่านไม่ออก (ใช้ อ.1-อ.3 หรือ ป.1-ป.6)'); else if (cls) row.class_level = cls;
+    var type = normalizeEnum(r.member_type, ENUMS.member_type, MEMBER_TYPE_SYN);
+    if (type === null) errors.push('ประเภทต้องเป็น ' + ENUMS.member_type.join('/'));
+    else row.member_type = type || (row.class_level ? 'นักเรียน' : '');
+    if (!row.member_type && !errors.length) errors.push('ระบุประเภท (นักเรียน/ครู/บุคลากร) หรือชั้น');
+    if (row.member_type === 'นักเรียน' && !row.class_level) warnings.push('นักเรียนไม่มีชั้น');
+    Object.keys(row).forEach(function (k) { if (row[k] === '') delete row[k]; });
+    return { line: raw.__line || 0, row: row, errors: errors, warnings: warnings, unknown: r.__unknown || [] };
+  }
+
+  function memberKey(m) { return [cleanKeep(m.first_name), cleanKeep(m.last_name), cleanKeep(m.class_level)].join('|'); }
+
+  function planMembers(rawRows, existingMembers) {
+    var byCode = {}, byName = {};
+    (existingMembers || []).forEach(function (m) {
+      if (m.student_code) byCode[clean(m.student_code)] = m;
+      byName[memberKey(m)] = m;
+    });
+    var seen = {};
+    return rawRows.map(function (raw) {
+      var p = memberFromRow(raw);
+      if (p.errors.length) { p.action = 'error'; return p; }
+      var hit = (p.row.student_code && byCode[p.row.student_code]) || byName[memberKey(p.row)];
+      var key = p.row.student_code || memberKey(p.row);
+      if (seen[key]) { p.action = 'skip'; p.reason = 'ซ้ำกับบรรทัด ' + seen[key] + ' ในไฟล์เดียวกัน'; return p; }
+      seen[key] = p.line;
+      if (hit) { p.action = 'skip'; p.reason = 'มีในระบบแล้ว (' + hit.member_id + ')'; return p; }
+      p.action = 'create';
+      return p;
+    });
+  }
+
+  /* ---------- ส่งขึ้นระบบ ---------- */
+
+  function chunk(arr, n) { var out = []; for (var i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n)); return out; }
+
+  /** ส่งเป็นชุด ๆ คืน results ตรงลำดับ; เครือข่ายหลุดกลางทาง → หยุด (ที่เหลือเป็น undefined) */
+  function sendItems(api, items, onProgress) {
+    var results = new Array(items.length), batches = chunk(items.map(function (it, i) { return { it: it, i: i }; }), BATCH), done = 0;
+    function next(k) {
+      if (k >= batches.length) return Promise.resolve({ results: results, stopped: null });
+      var b = batches[k];
+      return api.call({ action: 'upsertMany', items: b.map(function (x) { return x.it; }) }).then(function (res) {
+        if (res.network) return { results: results, stopped: 'ติดต่อระบบไม่ได้ — เน็ตหลุดหรือระบบตอบช้าเกินไป' };
+        if (!res.ok) {
+          var code = res.error && res.error.code;
+          return { results: results, stopped: code === 'UNAUTHORIZED' ? 'รหัสเชื่อมต่อใช้ไม่ได้' : code === 'UNKNOWN_ACTION' ? 'ระบบหลังบ้านยังเป็นรุ่นเก่า (ไม่รองรับการเพิ่มหลายรายการ) — ต้องอัปเดตหลังบ้านก่อน' : (res.error && res.error.message) || 'เกิดข้อผิดพลาด' };
+        }
+        b.forEach(function (x, j) { results[x.i] = res.data.results[j]; });
+        done += b.length;
+        if (onProgress) onProgress(done, items.length);
+        return next(k + 1);
+      });
+    }
+    return next(0);
+  }
+
+  /** เพิ่มชื่อเรื่อง (create) แล้วเพิ่มตัวเล่มของทุกแถวที่ create/attach */
+  function importBooks(api, plan, onProgress) {
+    var todo = plan.filter(function (p) { return p.action === 'create' || p.action === 'attach'; });
+    var creates = todo.filter(function (p) { return p.action === 'create'; });
+    var out = { books_created: 0, copies_created: 0, copy_ids: [], book_ids: [], failed: [], stopped: null };
+    return sendItems(api, creates.map(function (p) { return { table: 'Books', row: p.row }; }), function (d, t) { if (onProgress) onProgress('ชื่อเรื่อง', d, t); })
+      .then(function (r1) {
+        creates.forEach(function (p, i) {
+          var x = r1.results[i];
+          if (!x) return;
+          if (x.ok) { p.book_id = x.id; out.books_created++; out.book_ids.push(x.id); } else out.failed.push({ line: p.line, message: x.message });
+        });
+        if (r1.stopped) { out.stopped = r1.stopped; return out; }
+        var items = [], owners = [];
+        todo.forEach(function (p) {
+          if (!p.book_id) return;
+          for (var k = 0; k < p.copies; k++) { items.push({ table: 'Copies', row: Object.assign({ book_id: p.book_id }, p.copy) }); owners.push(p); }
+        });
+        return sendItems(api, items, function (d, t) { if (onProgress) onProgress('ตัวเล่ม', d, t); }).then(function (r2) {
+          items.forEach(function (it, i) {
+            var x = r2.results[i];
+            if (!x) return;
+            if (x.ok) { out.copies_created++; out.copy_ids.push(x.id); } else out.failed.push({ line: owners[i].line, message: x.message });
+          });
+          if (r2.stopped) out.stopped = r2.stopped;
+          return out;
+        });
+      });
+  }
+
+  function importMembers(api, plan, onProgress) {
+    var todo = plan.filter(function (p) { return p.action === 'create'; });
+    var out = { members_created: 0, member_ids: [], failed: [], stopped: null };
+    return sendItems(api, todo.map(function (p) { return { table: 'Members', row: p.row }; }), function (d, t) { if (onProgress) onProgress('สมาชิก', d, t); })
+      .then(function (r) {
+        todo.forEach(function (p, i) {
+          var x = r.results[i];
+          if (!x) return;
+          if (x.ok) { out.members_created++; out.member_ids.push(x.id); } else out.failed.push({ line: p.line, message: x.message });
+        });
+        if (r.stopped) out.stopped = r.stopped;
+        return out;
+      });
+  }
+
+  /** ไฟล์ตัวอย่างให้ครูโหลดไปกรอก */
+  var BOOK_TEMPLATE = {
+    headers: ['ชื่อเรื่อง', 'ผู้แต่ง', 'สำนักพิมพ์', 'ปีพิมพ์', 'เลขหมู่', 'จำนวนเล่ม', 'ราคา', 'ที่เก็บ', 'แหล่งที่มา'],
+    rows: [['คอมพิวเตอร์สำหรับเด็ก', 'วิทยา เก่งกล้า', 'สำนักพิมพ์ตัวอย่าง', '2565', '004', '2', '160', 'ตู้ 1 ชั้น 2', 'บริจาค']]
+  };
+  var MEMBER_TEMPLATE = {
+    headers: ['รหัสนักเรียน', 'คำนำหน้า', 'ชื่อ', 'นามสกุล', 'ชื่อเล่น', 'ชั้น', 'ห้อง', 'ประเภท'],
+    rows: [['6901', 'ด.ช.', 'สมชาย', 'ใจดี', 'ชาย', 'ป.4', '1', 'นักเรียน'], ['', 'นาง', 'สมศรี', 'รักเรียน', '', '', '', 'ครู']]
+  };
+
+  return {
+    ENUMS: ENUMS, BATCH: BATCH, BOOK_ALIASES: BOOK_ALIASES, MEMBER_ALIASES: MEMBER_ALIASES,
+    parseCsv: parseCsv, toCsv: toCsv, unknownHeaders: unknownHeaders, mapHeaders: mapHeaders,
+    normalizeClass: normalizeClass, deweyClassOf: deweyClassOf, buildCallNumber: buildCallNumber, suggestAuthorCode: suggestAuthorCode,
+    splitFullName: splitFullName, bookFromRow: bookFromRow, memberFromRow: memberFromRow,
+    planBooks: planBooks, planMembers: planMembers, importBooks: importBooks, importMembers: importMembers,
+    BOOK_TEMPLATE: BOOK_TEMPLATE, MEMBER_TEMPLATE: MEMBER_TEMPLATE
+  };
+});
+
 </script>
 <script>
 (function () {
@@ -584,12 +1128,21 @@
   }
 
   function showSetup() {
-    $('mainView').hidden = true; $('setupView').hidden = false;
+    ['mainView', 'booksView', 'membersView', 'nav'].forEach(function (id) { $(id).hidden = true; }); $('setupView').hidden = false;
     $('cfgUrl').value = config ? config.url : ''; $('cfgKey').value = config ? config.key : '';
     $('cfgCancel').hidden = !config;
     $('net').hidden = true;
   }
-  function showMain() { $('setupView').hidden = true; $('mainView').hidden = false; $('net').hidden = false; render(); focusScan(); }
+  var tab = 'loan';
+  function showMain() { $('setupView').hidden = true; $('net').hidden = false; $('nav').hidden = false; go(tab); }
+  function go(t) {
+    tab = t;
+    $('mainView').hidden = t !== 'loan'; $('booksView').hidden = t !== 'books'; $('membersView').hidden = t !== 'members';
+    [].forEach.call($('nav').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+    render();
+    if (t === 'loan') focusScan();
+  }
+  $('nav').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) go(b.getAttribute('data-tab')); });
 
   $('cfgSave').onclick = function () {
     var url = $('cfgUrl').value.trim(), key = $('cfgKey').value.trim(), m = $('cfgMsg');
@@ -668,6 +1221,7 @@
     }).join('') : '<li class="empty">ยังไม่มีรายการ</li>';
     renderMember(v.member);
     renderNet();
+    if (tab !== 'loan') renderReg();
   }
 
   function renderMember(m) {
@@ -742,6 +1296,285 @@
   $('camClose').onclick = function () { $('camDlg').close(); };
   $('camDlg').addEventListener('close', function () { stopCam(); focusScan(); });
   function alertMsg(text, sub) { $('msg').innerHTML = '<div class="msg warn"><span class="ico">📷</span><div>' + esc(text) + '<small>' + esc(sub) + '</small></div></div>'; }
+
+  /* ---------- ทะเบียนหนังสือและสมาชิก (ต้องออนไลน์ เพราะรหัสบาร์โค้ดสร้างที่ระบบกลาง) ---------- */
+  var R = GHTRegistry;
+  var SHOW_MAX = 100;
+
+  function regApi() { return C.createApiClient({ url: config.url, key: config.key, timeoutMs: 90000 }); }
+  function isOffline() { return !!sync && sync.status().online === false; }
+  function opt(list, blank) { return (blank !== undefined ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join(''); }
+  function val(id) { return $(id).value.trim(); }
+  function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
+  function info(title, html, copyText) {
+    $('infoTitle').textContent = title; $('infoBody').innerHTML = html;
+    $('infoCopy').hidden = !copyText;
+    $('infoCopy').onclick = function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(copyText).then(function () { $('infoCopy').textContent = 'คัดลอกแล้ว ✓'; });
+    };
+    $('infoCopy').textContent = 'คัดลอกรหัส';
+    $('infoDlg').showModal();
+  }
+  $('infoClose').onclick = function () { $('infoDlg').close(); };
+  function afterWrite() { return sync ? sync.pull().then(renderReg) : Promise.resolve(); }
+  function backendMsg(res) {
+    if (res.network) return 'ติดต่อระบบไม่ได้ — ตรวจอินเทอร์เน็ต หรือระบบตอบช้า (ถ้าเพิ่งกดบันทึก ให้ตรวจรายการก่อนกดซ้ำ)';
+    var c = res.error && res.error.code;
+    return c === 'UNKNOWN_ACTION' ? 'ระบบหลังบ้านยังเป็นรุ่นเก่า (ไม่รองรับการเพิ่มหลายรายการ) — ต้องอัปเดตหลังบ้านก่อน' : c === 'UNAUTHORIZED' ? 'รหัสเชื่อมต่อใช้ไม่ได้' : (res.error && res.error.message) || 'เกิดข้อผิดพลาด';
+  }
+  function download(name, text) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  function renderReg() {
+    if (!engine) return;
+    var d = engine.getData(), off = isOffline();
+    $('bookOff').hidden = $('memOff').hidden = !off;
+    ['bookAdd', 'bookImp', 'memAdd', 'memImp'].forEach(function (id) { $(id).disabled = off; });
+    if (tab === 'books') renderBooks(d); else if (tab === 'members') renderMembers(d);
+  }
+
+  /* ----- หนังสือ ----- */
+  function renderBooks(d) {
+    var q = norm($('bookQ').value), byBook = {};
+    d.copies.forEach(function (c) { (byBook[c.book_id] = byBook[c.book_id] || []).push(c); });
+    var list = d.books.filter(function (b) {
+      if (!q) return true;
+      var ids = (byBook[b.book_id] || []).map(function (c) { return c.copy_id; }).join(' ');
+      return norm([b.title, b.author, b.call_number, b.isbn, b.book_id, ids].join(' ')).indexOf(q) >= 0;
+    }).sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)) || String(b.book_id).localeCompare(String(a.book_id)); });
+    $('bookCount').textContent = d.hasData ? 'ชื่อเรื่อง ' + d.books.length + ' · ตัวเล่ม ' + d.copies.length + (list.length > SHOW_MAX ? ' · แสดง ' + SHOW_MAX + ' จาก ' + list.length + ' — พิมพ์ค้นหาเพื่อกรอง' : q ? ' · พบ ' + list.length : '') : 'ยังไม่มีข้อมูลในเครื่อง';
+    $('bookList').innerHTML = list.length ? list.slice(0, SHOW_MAX).map(function (b) {
+      var cs = byBook[b.book_id] || [], ready = cs.filter(function (c) { return c.status === 'พร้อมยืม'; }).length;
+      return '<li class="item"><span class="stripe" style="background:' + esc(d.settings['color_' + b.dewey_class] || '#9E9E9E') + '"></span><div class="body"><div class="t">' + esc(b.title) + '</div><div class="s">' +
+        esc([b.author, b.call_number].filter(Boolean).join(' · ')) + (cs.length ? ' · ' + cs.length + ' เล่ม (พร้อมยืม ' + ready + ')' : ' · <b style="color:var(--warn)">ยังไม่มีตัวเล่ม</b>') +
+        '</div></div><div class="act"><button class="mini" data-book="' + esc(b.book_id) + '">แก้ไข</button></div></li>';
+    }).join('') : '<li class="empty">' + (d.books.length ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีหนังสือ — กด “เพิ่มหนังสือ” หรือ “นำเข้าจากไฟล์”') + '</li>';
+  }
+  $('bookQ').addEventListener('input', renderReg);
+  $('bookList').addEventListener('click', function (e) { var b = e.target.closest('[data-book]'); if (b) openBook(b.getAttribute('data-book')); });
+
+  var editBook = null, editCopies = [];
+  function openBook(id) {
+    var d = engine.getData();
+    editBook = id ? d.books.filter(function (b) { return b.book_id === id; })[0] : null;
+    editCopies = editBook ? d.copies.filter(function (c) { return c.book_id === id; }) : [];
+    $('bSource').innerHTML = opt(R.ENUMS.copy_source, '—');
+    $('bookTitle').textContent = editBook ? 'แก้ไขหนังสือ ' + editBook.book_id : 'เพิ่มหนังสือ';
+    var b = editBook || {};
+    $('bTitle').value = b.title || ''; $('bAuthor').value = b.author || ''; $('bPublisher').value = b.publisher || '';
+    $('bYear').value = b.pub_year || ''; $('bIsbn').value = b.isbn || ''; $('bDewey').value = b.dewey_full || '';
+    $('bAcode').value = b.author_code || ''; $('bCopies').value = 1; $('bShelf').value = ''; $('bPrice').value = ''; $('bSource').value = ''; $('bMore').value = 0;
+    $('bNew').hidden = !!editBook; $('bEdit').hidden = !editBook;
+    $('bCopyList').innerHTML = editCopies.map(function (c, i) {
+      return '<div class="copyrow" data-i="' + i + '"><b>' + esc(c.copy_id) + '</b>' +
+        '<select data-f="status"' + (c.status === 'ถูกยืม' ? ' disabled title="ถูกยืมอยู่ ต้องรับคืนก่อน"' : '') + '>' + R.ENUMS.copy_status.filter(function (s) { return s !== 'ถูกยืม' || c.status === 'ถูกยืม'; }).map(function (s) { return '<option' + (s === c.status ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>' +
+        '<select data-f="condition">' + opt(R.ENUMS.copy_condition, '— สภาพ —').replace('<option>' + esc(c.condition) + '</option>', '<option selected>' + esc(c.condition) + '</option>') + '</select>' +
+        '<input data-f="shelf" placeholder="ที่เก็บ" value="' + esc(c.shelf || '') + '"></div>';
+    }).join('') || '<div class="hint">ยังไม่มีตัวเล่ม — เพิ่มได้ด้านล่าง</div>';
+    $('bErr').textContent = ''; $('bSave').disabled = false; updateCall();
+    $('bookDlg').showModal(); $('bTitle').focus();
+  }
+  function bookRaw() {
+    return { title: val('bTitle'), author: val('bAuthor'), publisher: val('bPublisher'), pub_year: val('bYear'), isbn: val('bIsbn'), dewey_full: val('bDewey'), author_code: val('bAcode'),
+      copies: val('bCopies') || '1', price: val('bPrice'), shelf: val('bShelf'), source: val('bSource') };
+  }
+  function updateCall() {
+    var p = R.bookFromRow(bookRaw());
+    $('bCall').textContent = p.row.call_number ? 'เลขเรียกหนังสือ: ' + p.row.call_number : 'ใส่เลขหมู่เพื่อให้ได้เลขเรียกหนังสือและสีแถบ';
+  }
+  ['bAuthor', 'bYear', 'bDewey', 'bAcode'].forEach(function (id) { $(id).addEventListener('input', updateCall); });
+  $('bookAdd').onclick = function () { openBook(null); };
+  $('bCancel').onclick = function () { $('bookDlg').close(); };
+
+  $('bSave').onclick = function () {
+    var err = $('bErr'); err.textContent = '';
+    if (isOffline()) return (err.textContent = 'ออฟไลน์ — ต้องต่ออินเทอร์เน็ตก่อนบันทึก');
+    var raw = bookRaw(), p = R.bookFromRow(raw);
+    if (p.errors.length) return (err.textContent = p.errors.join('\n'));
+    $('bSave').disabled = true; err.style.color = 'var(--info)'; err.textContent = 'กำลังบันทึก… (ระบบ Google อาจใช้เวลาสักครู่)';
+    function done(msg) { err.style.color = ''; err.textContent = msg; $('bSave').disabled = false; }
+    if (!editBook) {
+      var d = engine.getData(), plan = R.planBooks([raw], d.books, d.copies);
+      if (plan[0].action === 'skip') return done('หนังสือเรื่องนี้' + plan[0].reason.replace('มีในระบบแล้ว',' มีในระบบแล้ว') + ' — ค้นหาแล้วกด “แก้ไข” เพื่อเพิ่มตัวเล่ม');
+      R.importBooks(regApi(), plan).then(function (r) {
+        if (r.stopped || r.failed.length) return done((r.stopped || r.failed[0].message) + (r.books_created ? '\n(ชื่อเรื่องถูกเพิ่มแล้ว อย่ากดบันทึกซ้ำ — ค้นหาแล้วกด “แก้ไข” เพื่อเพิ่มตัวเล่มที่ขาด)' : ''));
+        $('bookDlg').close(); afterWrite();
+        info('เพิ่มหนังสือแล้ว', '<p><b>' + esc(p.row.title) + '</b>' + (p.row.call_number ? '<br>เลขเรียกหนังสือ ' + esc(p.row.call_number) : '') + '</p><p>รหัสบาร์โค้ดของตัวเล่ม (' + r.copy_ids.length + ' เล่ม) — ใช้พิมพ์สติกเกอร์ติดหนังสือ:</p><div class="ids">' + r.copy_ids.map(esc).join('<br>') + '</div>', r.copy_ids.join('\n'));
+      });
+      return;
+    }
+    // แก้ไข: ส่งเฉพาะที่เปลี่ยน
+    var items = [], expect = [], bpatch = { book_id: editBook.book_id };
+    ['title', 'author', 'publisher', 'pub_year', 'isbn', 'dewey_full', 'author_code', 'dewey_class', 'call_number'].forEach(function (k) {
+      var nv = p.row[k] === undefined ? '' : String(p.row[k]);
+      if (nv !== String(editBook[k] === undefined || editBook[k] === null ? '' : editBook[k])) bpatch[k] = p.row[k] === undefined ? '' : p.row[k];
+    });
+    if (Object.keys(bpatch).length > 1) { items.push({ table: 'Books', row: bpatch }); expect.push('ข้อมูลหนังสือ'); }
+    [].forEach.call($('bCopyList').querySelectorAll('.copyrow'), function (rowEl) {
+      var c = editCopies[Number(rowEl.getAttribute('data-i'))], patch = { copy_id: c.copy_id };
+      [].forEach.call(rowEl.querySelectorAll('[data-f]'), function (el) {
+        if (el.disabled) return;
+        if (String(el.value) !== String(c[el.getAttribute('data-f')] || '')) patch[el.getAttribute('data-f')] = el.value;
+      });
+      if (Object.keys(patch).length > 1) { items.push({ table: 'Copies', row: patch }); expect.push('เล่ม ' + c.copy_id); }
+    });
+    var more = Number(val('bMore')) || 0;
+    if (more < 0 || more > 50) return done('เพิ่มตัวเล่มได้ครั้งละ 1-50 เล่ม');
+    for (var i = 0; i < more; i++) { items.push({ table: 'Copies', row: { book_id: editBook.book_id } }); expect.push('เล่มใหม่'); }
+    if (!items.length) { $('bookDlg').close(); return; }
+    if (items.length > R.BATCH) return done('แก้ครั้งละไม่เกิน ' + R.BATCH + ' รายการ');
+    regApi().call({ action: 'upsertMany', items: items }).then(function (res) {
+      if (!res.ok) return done(backendMsg(res));
+      var bad = [], newIds = [];
+      res.data.results.forEach(function (x, i2) { if (!x.ok) bad.push(expect[i2] + ': ' + x.message); else if (x.created && items[i2].table === 'Copies') newIds.push(x.id); });
+      if (bad.length) { afterWrite(); return done('บันทึกไม่ครบ:\n' + bad.join('\n')); }
+      $('bookDlg').close(); afterWrite();
+      if (newIds.length) info('เพิ่มตัวเล่มแล้ว', '<p>รหัสบาร์โค้ดของตัวเล่มใหม่ (' + newIds.length + ' เล่ม):</p><div class="ids">' + newIds.map(esc).join('<br>') + '</div>', newIds.join('\n'));
+    });
+  };
+
+  /* ----- สมาชิก ----- */
+  function nameOf(m) { return [m.prefix, m.first_name, m.last_name].filter(Boolean).join(' '); }
+  function renderMembers(d) {
+    var q = norm($('memQ').value);
+    var list = d.members.filter(function (m) {
+      return !q || norm([nameOf(m), m.nickname, m.class_level, m.room, m.member_id, m.student_code, m.member_type].join(' ')).indexOf(q) >= 0;
+    }).sort(function (a, b) { return R.ENUMS.class_level.indexOf(b.class_level) - R.ENUMS.class_level.indexOf(a.class_level) || String(a.first_name).localeCompare(String(b.first_name), 'th'); }).reverse();
+    $('memCount').textContent = d.hasData ? 'สมาชิก ' + d.members.length + ' คน' + (list.length > SHOW_MAX ? ' · แสดง ' + SHOW_MAX + ' จาก ' + list.length + ' — พิมพ์ค้นหาเพื่อกรอง' : q ? ' · พบ ' + list.length : '') : 'ยังไม่มีข้อมูลในเครื่อง';
+    $('memList').innerHTML = list.length ? list.slice(0, SHOW_MAX).map(function (m) {
+      return '<li class="item"><span class="stripe" style="background:' + (m.status === 'ปกติ' ? 'var(--brand)' : 'var(--bad)') + '"></span><div class="body"><div class="t">' + esc(nameOf(m)) + (m.nickname ? ' (' + esc(m.nickname) + ')' : '') +
+        '</div><div class="s">' + esc([m.class_level || m.member_type, m.room ? 'ห้อง ' + m.room : '', m.member_id].filter(Boolean).join(' · ')) +
+        (m.status !== 'ปกติ' ? ' · <span class="tag late">' + esc(m.status) + '</span>' : '') + '</div></div><div class="act"><button class="mini" data-mem="' + esc(m.member_id) + '">แก้ไข</button></div></li>';
+    }).join('') : '<li class="empty">' + (d.members.length ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีสมาชิก — กด “เพิ่มสมาชิก” หรือ “นำเข้าจากไฟล์”') + '</li>';
+  }
+  $('memQ').addEventListener('input', renderReg);
+  $('memList').addEventListener('click', function (e) { var b = e.target.closest('[data-mem]'); if (b) openMember(b.getAttribute('data-mem')); });
+
+  var editMem = null;
+  function openMember(id) {
+    editMem = id ? engine.getData().members.filter(function (m) { return m.member_id === id; })[0] : null;
+    $('mType').innerHTML = opt(R.ENUMS.member_type); $('mClass').innerHTML = opt(R.ENUMS.class_level, '— ไม่ระบุ —'); $('mStatus').innerHTML = opt(R.ENUMS.member_status);
+    var m = editMem || { member_type: 'นักเรียน', status: 'ปกติ' };
+    $('memTitle').textContent = editMem ? 'แก้ไขสมาชิก' : 'เพิ่มสมาชิก';
+    $('mId').textContent = editMem ? 'รหัสสมาชิก ' + editMem.member_id : 'รหัสบัตรสมาชิกจะถูกสร้างให้อัตโนมัติ';
+    $('mPrefix').value = m.prefix || ''; $('mFirst').value = m.first_name || ''; $('mLast').value = m.last_name || ''; $('mNick').value = m.nickname || '';
+    $('mType').value = m.member_type; $('mClass').value = m.class_level || ''; $('mRoom').value = m.room || ''; $('mCode').value = m.student_code || '';
+    $('mGuard').value = m.guardian_contact || ''; $('mStatus').value = m.status; $('mStatusBox').hidden = !editMem;
+    $('mErr').textContent = ''; $('mSave').disabled = false;
+    $('memDlg').showModal(); $('mFirst').focus();
+  }
+  $('memAdd').onclick = function () { openMember(null); };
+  $('mCancel').onclick = function () { $('memDlg').close(); };
+  $('mSave').onclick = function () {
+    var err = $('mErr'); err.textContent = '';
+    if (isOffline()) return (err.textContent = 'ออฟไลน์ — ต้องต่ออินเทอร์เน็ตก่อนบันทึก');
+    var raw = { prefix: val('mPrefix'), first_name: val('mFirst'), last_name: val('mLast'), nickname: val('mNick'), member_type: val('mType'), class_level: val('mClass'), room: val('mRoom'), student_code: val('mCode'), guardian_contact: val('mGuard') };
+    var p = R.memberFromRow(raw);
+    if (p.errors.length) return (err.textContent = p.errors.join('\n'));
+    $('mSave').disabled = true; err.style.color = 'var(--info)'; err.textContent = 'กำลังบันทึก…';
+    function done(msg) { err.style.color = ''; err.textContent = msg; $('mSave').disabled = false; }
+    if (!editMem) {
+      var plan = R.planMembers([raw], engine.getData().members);
+      if (plan[0].action === 'skip') return done('สมาชิกคนนี้' + plan[0].reason.replace('มีในระบบแล้ว',' มีในระบบแล้ว'));
+      R.importMembers(regApi(), plan).then(function (r) {
+        if (r.stopped || r.failed.length) return done(r.stopped || r.failed[0].message);
+        $('memDlg').close(); afterWrite();
+        info('เพิ่มสมาชิกแล้ว', '<p><b>' + esc(nameOf(p.row)) + '</b></p><p>รหัสบัตรสมาชิก (ใช้พิมพ์บัตร):</p><div class="ids">' + esc(r.member_ids[0]) + '</div>', r.member_ids[0]);
+      });
+      return;
+    }
+    var patch = { member_id: editMem.member_id };
+    ['prefix', 'first_name', 'last_name', 'nickname', 'member_type', 'class_level', 'room', 'student_code', 'guardian_contact'].forEach(function (k) {
+      var nv = raw[k] === undefined ? '' : String(p.row[k] === undefined ? '' : p.row[k]);
+      if (nv !== String(editMem[k] === undefined || editMem[k] === null ? '' : editMem[k])) patch[k] = nv;
+    });
+    if (val('mStatus') !== editMem.status) patch.status = val('mStatus');
+    if (Object.keys(patch).length < 2) { $('memDlg').close(); return; }
+    regApi().call({ action: 'upsert', table: 'Members', row: patch }).then(function (res) {
+      if (!res.ok) return done(backendMsg(res));
+      $('memDlg').close(); afterWrite();
+    });
+  };
+
+  /* ----- นำเข้าจากไฟล์ ----- */
+  var imp = { kind: 'books', plan: null, busy: false };
+  function openImport(kind) {
+    imp = { kind: kind, plan: null, busy: false };
+    $('impTitle').textContent = kind === 'books' ? 'นำเข้าหนังสือจากไฟล์' : 'นำเข้าสมาชิกจากไฟล์';
+    $('impHelp').innerHTML = kind === 'books'
+      ? 'ต้องมีคอลัมน์ <b>ชื่อเรื่อง</b> ส่วนอื่นเลือกใส่: ผู้แต่ง, สำนักพิมพ์, ปีพิมพ์, เลขหมู่, จำนวนเล่ม, ราคา, ที่เก็บ, แหล่งที่มา — 1 แถวต่อ 1 ชื่อเรื่อง (ใส่ “จำนวนเล่ม” ถ้ามีหลายเล่ม) ระบบจะข้ามเรื่องที่มีอยู่แล้ว กดซ้ำได้ไม่ซ้ำซ้อน'
+      : 'ต้องมีคอลัมน์ <b>ชื่อ</b> (หรือ “ชื่อสกุล” รวมกัน) และ <b>ชั้น</b> หรือ <b>ประเภท</b> ส่วนอื่นเลือกใส่: คำนำหน้า, นามสกุล, ชื่อเล่น, ห้อง, รหัสนักเรียน — ระบบจะข้ามคนที่มีอยู่แล้ว';
+    $('impText').value = ''; $('impResult').innerHTML = ''; $('impPreview').innerHTML = ''; $('impGo').disabled = true; $('impFile').value = '';
+    $('impDlg').showModal();
+  }
+  $('bookImp').onclick = function () { openImport('books'); };
+  $('memImp').onclick = function () { openImport('members'); };
+  $('impClose').onclick = function () { if (!imp.busy) $('impDlg').close(); };
+  $('impDlg').addEventListener('cancel', function (e) { if (imp.busy) e.preventDefault(); });
+  $('impTpl').onclick = function () {
+    var t = imp.kind === 'books' ? R.BOOK_TEMPLATE : R.MEMBER_TEMPLATE;
+    download(imp.kind === 'books' ? 'ตัวอย่าง-นำเข้าหนังสือ.csv' : 'ตัวอย่าง-นำเข้าสมาชิก.csv', R.toCsv(t.headers, t.rows));
+  };
+  $('impFile').onchange = function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    if (/\.xlsx?$/i.test(f.name)) { $('impPreview').innerHTML = '<div class="err">ไฟล์ Excel (.xlsx) อ่านตรง ๆ ไม่ได้ — ใน Excel เลือก ไฟล์ → บันทึกเป็น → “CSV UTF-8” แล้วเลือกไฟล์ใหม่ (หรือคัดลอกตารางมาวางในช่องด้านล่าง)</div>'; return; }
+    f.arrayBuffer().then(function (buf) {
+      var text;
+      try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (x) { text = new TextDecoder('windows-874').decode(buf); }   // CSV ธรรมดาจาก Excel ไทย
+      $('impText').value = text; previewImport();
+    });
+  };
+  $('impText').addEventListener('input', previewImport);
+
+  function previewImport() {
+    var csv = R.parseCsv($('impText').value), out = $('impPreview');
+    imp.plan = null; $('impGo').disabled = true;
+    if (!csv.rows.length) { out.innerHTML = $('impText').value.trim() ? '<div class="err">ไม่พบข้อมูล — แถวแรกต้องเป็นหัวตาราง และต้องมีอย่างน้อย 1 แถวข้อมูล</div>' : ''; return; }
+    var d = engine.getData(), books = imp.kind === 'books';
+    var plan = books ? R.planBooks(csv.rows, d.books, d.copies) : R.planMembers(csv.rows, d.members);
+    var count = function (a) { return plan.filter(function (p) { return p.action === a; }).length; };
+    var nCreate = count('create') + count('attach'), nSkip = count('skip'), nErr = count('error');
+    var unknown = R.unknownHeaders(csv.headers, books ? R.BOOK_ALIASES : R.MEMBER_ALIASES);
+    var copies = books ? plan.reduce(function (n, p) { return n + (p.action === 'create' || p.action === 'attach' ? p.copies : 0); }, 0) : 0;
+    var html = '<div class="sum"><span class="c">เพิ่มใหม่ ' + nCreate + (books ? ' เรื่อง (' + copies + ' เล่ม)' : ' คน') + '</span><span class="s">ข้าม (มีแล้ว/ซ้ำ) ' + nSkip + '</span><span class="e">มีปัญหา ' + nErr + '</span></div>';
+    if (unknown.length) html += '<div class="hint">คอลัมน์ที่ระบบไม่รู้จัก (จะไม่ถูกนำเข้า): ' + esc(unknown.join(', ')) + '</div>';
+    var problems = plan.filter(function (p) { return p.action === 'error'; }).slice(0, 30);
+    if (problems.length) html += '<h4>แถวที่มีปัญหา (จะไม่ถูกนำเข้า — แก้ในไฟล์แล้วนำเข้าอีกรอบได้)</h4><div class="scroll"><table class="pv">' + problems.map(function (p) { return '<tr><td>บรรทัด ' + p.line + '</td><td>' + esc(p.errors.join('; ')) + '</td></tr>'; }).join('') + '</table></div>';
+    var warn = plan.filter(function (p) { return p.action !== 'error' && p.warnings && p.warnings.length; });
+    if (warn.length) html += '<div class="hint">ข้อสังเกต ' + warn.length + ' แถว เช่น บรรทัด ' + warn[0].line + ': ' + esc(warn[0].warnings[0]) + '</div>';
+    var sample = plan.filter(function (p) { return p.action === 'create' || p.action === 'attach'; }).slice(0, 6);
+    if (sample.length) html += '<h4>ตัวอย่างที่จะเพิ่ม</h4><div class="scroll"><table class="pv">' + sample.map(function (p) {
+      return books ? '<tr><td>' + esc(p.row.title) + '</td><td>' + esc(p.row.author || '') + '</td><td>' + esc(p.row.call_number || '—') + '</td><td>' + p.copies + ' เล่ม</td></tr>'
+        : '<tr><td>' + esc([p.row.prefix, p.row.first_name, p.row.last_name].filter(Boolean).join(' ')) + '</td><td>' + esc(p.row.class_level || p.row.member_type) + '</td><td>' + esc(p.row.room || '') + '</td></tr>';
+    }).join('') + '</table></div>';
+    if (isOffline()) html += '<div class="err">ออฟไลน์ — ต้องต่ออินเทอร์เน็ตก่อนจึงนำเข้าได้</div>';
+    out.innerHTML = html; imp.plan = plan;
+    $('impGo').disabled = !nCreate || isOffline(); $('impGo').textContent = nCreate ? 'นำเข้า ' + nCreate + (books ? ' เรื่อง' : ' คน') : 'นำเข้า';
+  }
+
+  $('impGo').onclick = function () {
+    if (!imp.plan || imp.busy) return;
+    imp.busy = true; $('impGo').disabled = true; $('impClose').disabled = true;
+    var res = $('impResult');
+    function progress(what, done, total) { res.innerHTML = '<div class="msg info"><span class="ico">⏳</span><div>กำลังเพิ่ม' + esc(what) + ' ' + done + ' / ' + total + '<small>อย่าปิดหน้านี้ — ระบบ Google ทำงานทีละชุด อาจใช้เวลาหลายนาที</small></div></div>'; }
+    progress('', 0, '…');
+    var run = imp.kind === 'books' ? R.importBooks(regApi(), imp.plan, progress) : R.importMembers(regApi(), imp.plan, progress);
+    run.then(function (r) {
+      imp.busy = false; $('impClose').disabled = false;
+      var ok = imp.kind === 'books' ? r.books_created + ' เรื่อง / ' + r.copies_created + ' เล่ม' : r.members_created + ' คน';
+      var html = '<div class="msg ' + (r.stopped || r.failed.length ? 'warn' : 'ok') + '"><span class="ico">' + (r.stopped || r.failed.length ? '⚠' : '✔') + '</span><div>เพิ่มแล้ว ' + esc(ok) +
+        (r.stopped ? '<small>หยุดกลางทาง: ' + esc(r.stopped) + ' — แก้ปัญหาแล้วกดนำเข้าอีกครั้ง ระบบจะข้ามรายการที่ลงไปแล้วให้</small>' : '') + '</div></div>';
+      if (r.failed.length) html += '<div class="fail">บันทึกไม่ได้ ' + r.failed.length + ' รายการ: ' + r.failed.slice(0, 8).map(function (f) { return 'บรรทัด ' + f.line + ' (' + esc(f.message) + ')'; }).join(', ') + '</div>';
+      if (imp.kind === 'books' && r.copy_ids.length) html += '<div class="row" style="margin-top:8px"><button class="btn small alt" id="impIds">ดูรหัสบาร์โค้ดของเล่มที่เพิ่ม (' + r.copy_ids.length + ')</button></div>';
+      res.innerHTML = html;
+      var b = $('impIds'); if (b) b.onclick = function () { info('รหัสบาร์โค้ดของเล่มที่เพิ่ม', '<div class="ids">' + r.copy_ids.map(esc).join('<br>') + '</div>', r.copy_ids.join('\n')); };
+      afterWrite().then(previewImport);
+    });
+  };
 
   /* ---------- งานเบื้องหลัง ---------- */
   setInterval(function () { if (sync && config) sync.tick().then(render); }, 20000);

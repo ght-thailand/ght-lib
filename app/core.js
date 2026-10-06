@@ -217,7 +217,12 @@
       };
     }
 
-    return { setData: setData, scan: scan, finishSession: finishSession, hasActiveSession: hasActiveSession, view: view };
+    function getData() {
+      function vals(o) { return Object.keys(o).map(function (k) { return o[k]; }); }
+      return { settings: settings, books: vals(books), copies: vals(copies), members: vals(members), hasData: hasData };
+    }
+
+    return { setData: setData, getData: getData, scan: scan, finishSession: finishSession, hasActiveSession: hasActiveSession, view: view };
   }
 
   /* ---------- ที่เก็บชั่วคราวสำหรับเทสต์ (ของจริงคือ IndexedDB ใน app.html) ---------- */
