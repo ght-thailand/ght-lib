@@ -2435,7 +2435,7 @@
     pr.loaded = true;
     $('pf_sheet').innerHTML = P.SHEETS.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + '</option>'; }).join('') + '<option value="custom">กำหนดขนาดเอง…</option>';
     return store.get('printPrefs').then(function (p) {
-      pr.prefs = Object.assign({}, PREF_DEFAULT, p || {}); pr.kind = pr.prefs.kind; prefsToUi();
+      pr.prefs = Object.assign({}, PREF_DEFAULT, p || {}); if (!pr.prefs.v2) { pr.prefs.side = 'pair'; pr.prefs.v2 = 1; } pr.kind = pr.prefs.kind; prefsToUi();
     }).catch(function () { pr.prefs = Object.assign({}, PREF_DEFAULT); prefsToUi(); });
   }
 
