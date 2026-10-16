@@ -141,6 +141,10 @@
   .pvrow { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
   .pvp { margin: 0; }
   .pvp figcaption { text-align: center; font-size: 14px; color: var(--muted); }
+  table.tbl { border-collapse: collapse; width: 100%; font-size: 15px; }
+  table.tbl th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 6px; }
+  table.tbl td { padding: 4px 6px; }
+  small.fe { display: block; min-height: 1em; font-size: 13px; }
   .pvbox { overflow: hidden; border: 1px solid var(--line); background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
   #printSheet { display: none; }
   @media print {
@@ -160,6 +164,7 @@
     <button data-tab="books">หนังสือ</button>
     <button data-tab="members">สมาชิก</button>
     <button data-tab="print">พิมพ์</button>
+    <button data-tab="settings">ตั้งค่า</button>
   </nav>
   <button class="pill wait" id="net">● กำลังเชื่อมต่อ…</button>
 </header>
@@ -290,6 +295,18 @@
     <div class="pvrow" id="prPreview"></div>
   </div>
 </section>
+<section class="reg" id="settingsView" hidden>
+  <div class="card">
+    <div class="offline-note" id="setOff" hidden>ตอนนี้ออฟไลน์ — ดูค่าได้ แต่บันทึกต้องต่ออินเทอร์เน็ต</div>
+    <div id="setForm"></div>
+    <div class="err" id="setErr"></div>
+    <div class="toolbar" style="margin-top:14px">
+      <button class="btn" id="setSave">💾 บันทึกการตั้งค่า</button>
+      <button class="btn alt small" id="setReset">ยกเลิกที่แก้</button>
+      <span class="hint" id="setMsg"></span>
+    </div>
+  </div>
+</section>
 <div id="printSheet" aria-hidden="true"></div>
 
 <dialog id="statusDlg">
@@ -383,6 +400,7 @@
 /*__REGISTRY__*/
 /*__BARCODES__*/
 /*__PRINT__*/
+/*__SETTINGS__*/
 </script>
 <script>
 (function () {
@@ -441,7 +459,7 @@
   }
 
   function showSetup() {
-    ['mainView', 'booksView', 'membersView', 'printView', 'nav'].forEach(function (id) { $(id).hidden = true; }); $('setupView').hidden = false;
+    ['mainView', 'booksView', 'membersView', 'printView', 'settingsView', 'nav'].forEach(function (id) { $(id).hidden = true; }); $('setupView').hidden = false;
     $('cfgUrl').value = config ? config.url : ''; $('cfgKey').value = config ? config.key : '';
     $('cfgCancel').hidden = !config;
     $('net').hidden = true;
@@ -450,9 +468,10 @@
   function showMain() { $('setupView').hidden = true; $('net').hidden = false; $('nav').hidden = false; go(tab); }
   function go(t) {
     tab = t;
-    $('mainView').hidden = t !== 'loan'; $('booksView').hidden = t !== 'books'; $('membersView').hidden = t !== 'members'; $('printView').hidden = t !== 'print';
+    $('mainView').hidden = t !== 'loan'; $('booksView').hidden = t !== 'books'; $('membersView').hidden = t !== 'members'; $('printView').hidden = t !== 'print'; $('settingsView').hidden = t !== 'settings';
     [].forEach.call($('nav').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
     render();
+    if (t === 'settings') renderSettings();
     if (t === 'loan') focusScan();
   }
   $('nav').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) go(b.getAttribute('data-tab')); });
@@ -1034,6 +1053,65 @@
       pr.kind = kind; pr.sel = {}; (ids || []).forEach(function (i) { pr.sel[i] = 1; }); $('prQ').value = ''; go('print');
     });
   }
+
+  /* ---------- ตั้งค่า ---------- */
+  function renderSettings() {
+    if (!engine) return;
+    var cur = engine.getData().settings, S = GHTSettings, h = '';
+    $('setOff').hidden = !isOffline();
+    S.GROUPS.forEach(function (g) {
+      var fs = S.FIELDS.filter(function (f) { return f.group === g.id && f.key in cur; });
+      if (!fs.length) return;
+      h += '<h2 style="margin-top:18px">' + esc(g.title) + '</h2>';
+      if (g.id === 'loan') {
+        h += '<div style="overflow:auto"><table class="tbl"><tr><th>กลุ่ม</th><th>ยืมได้สูงสุด (เล่ม)</th><th>ยืมได้ (วัน)</th><th>ต่ออายุ (ครั้ง)</th></tr>';
+        ['kindergarten', 'p1_3', 'p4_6', 'staff'].forEach(function (k) {
+          var row = fs.filter(function (f) { return f.row === k; });
+          h += '<tr><td>' + esc(row[0].rowLabel) + '</td>' + row.map(function (f) { return '<td>' + fld(f, cur[f.key]) + '</td>'; }).join('') + '</tr>';
+        });
+        h += '</table></div>';
+      } else if (g.id === 'color') {
+        h += '<div class="grid3">' + fs.map(function (f) { return '<label class="f">' + esc(f.label) + fld(f, cur[f.key]) + '<small class="fe" data-e="' + f.key + '"></small></label>'; }).join('') + '</div>';
+      } else {
+        h += fs.map(function (f) {
+          return f.type === 'bool' ? '<label class="pk" style="margin-top:12px">' + fld(f, cur[f.key]) + '<span class="t">' + esc(f.label) + '</span></label>'
+            : '<label class="f">' + esc(f.label) + fld(f, cur[f.key]) + '<small class="fe" data-e="' + f.key + '"></small></label>';
+        }).join('');
+      }
+    });
+    $('setForm').innerHTML = h; $('setErr').textContent = ''; $('setMsg').textContent = '';
+  }
+  function fld(f, v) {
+    var a = ' data-k="' + f.key + '"', dis = f.locked ? ' disabled' : '';
+    if (f.type === 'bool') return '<input type="checkbox"' + a + (String(v) === 'true' ? ' checked' : '') + '>';
+    if (f.type === 'color') return '<input type="color"' + a + ' value="' + esc(/^#[0-9a-fA-F]{6}$/.test(v) ? v : '#9E9E9E') + '">';
+    if (f.type === 'int') return '<input type="number" inputmode="numeric" min="' + f.min + '" max="' + f.max + '" step="1"' + a + ' value="' + esc(v) + '" style="width:100%;font:inherit;padding:8px;border:2px solid var(--line);border-radius:8px">';
+    return '<input type="text"' + a + dis + ' value="' + esc(v) + '" autocomplete="off">';
+  }
+  function readSettingsForm() {
+    var o = {}; [].forEach.call($('setForm').querySelectorAll('[data-k]'), function (el) { o[el.getAttribute('data-k')] = el.type === 'checkbox' ? String(el.checked) : el.value; });
+    return o;
+  }
+  $('setReset').onclick = renderSettings;
+  $('setSave').onclick = function () {
+    var err = $('setErr'), msg = $('setMsg'), btn = $('setSave');
+    if (isOffline()) { err.textContent = 'ออฟไลน์อยู่ — ต้องต่ออินเทอร์เน็ตก่อนจึงจะบันทึกได้'; return; }
+    var d = GHTSettings.diff(engine.getData().settings, readSettingsForm());
+    [].forEach.call($('setForm').querySelectorAll('[data-e]'), function (el) { el.textContent = d.errors[el.getAttribute('data-e')] || ''; el.style.color = 'var(--bad)'; });
+    var ek = Object.keys(d.errors);
+    if (ek.length) { err.textContent = 'มี ' + ek.length + ' ช่องที่ค่าไม่ถูกต้อง ดูข้อความสีแดงใต้ช่อง'; return; }
+    if (!d.changes.length) { err.textContent = ''; msg.textContent = 'ไม่มีค่าที่เปลี่ยน'; return; }
+    err.textContent = ''; btn.disabled = true; msg.textContent = 'กำลังบันทึก…';
+    var api = regApi(), n = 0;
+    (function next() {
+      if (n >= d.changes.length) { btn.disabled = false; return sync.pull().then(function () { render(); renderSettings(); $('setMsg').textContent = 'บันทึกแล้ว ' + d.changes.length + ' ค่า ✓'; }); }
+      var c = d.changes[n];
+      api.call({ action: 'setSetting', key_name: c.key, value: c.value }).then(function (res) {
+        if (!res.ok) { btn.disabled = false; msg.textContent = ''; err.textContent = 'บันทึก ' + c.key + ' ไม่สำเร็จ: ' + backendMsg(res) + (n ? ' — ค่าก่อนหน้านี้ ' + n + ' ค่าถูกบันทึกแล้ว' : ''); return sync.pull(); }
+        n++; next();
+      });
+    })();
+  };
 
   /* ---------- งานเบื้องหลัง ---------- */
   setInterval(function () { if (sync && config) sync.tick().then(render); }, 20000);
