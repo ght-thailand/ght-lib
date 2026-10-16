@@ -19,6 +19,7 @@
 var API_VERSION = 1; // ต้องตรงกับ api_version ใน Settings เปลี่ยนเมื่อรูปแบบเรียก/ตอบเปลี่ยนแบบไม่เข้ากัน
 var API_TZ_OFFSET_MS = 7 * 3600 * 1000; // Asia/Bangkok
 var API_PROTECTED_SETTINGS = ['schema_version', 'api_version', 'sample_data'];
+var API_CREATABLE_SETTINGS = { admin_pin_hash: 'รหัส PIN ผู้ดูแล (เก็บแบบแฮช ว่าง = ไม่ใช้ PIN — ล้างค่านี้ถ้าลืม PIN)' }; // ค่าที่สร้างแถวใหม่ให้ได้ถ้ายังไม่มี (Sheet รุ่นเก่า)
 var API_WRITABLE_TABLES = ['Books', 'Copies', 'Members'];
 var API_MAX_BATCH = 30;
 
@@ -351,8 +352,10 @@ function apiSetSetting_(req, ctx) {
   var name = apiNeed_(req, 'key_name');
   if (req.value === undefined || req.value === null) throw apiError_('BAD_REQUEST', 'ต้องระบุ value');
   if (API_PROTECTED_SETTINGS.indexOf(name) >= 0) throw apiError_('VALIDATION', name + ' เป็นค่าที่ระบบใช้เอง แก้ไม่ได้');
-  if (!apiFind_(ctx.db.read('Settings'), 'key', name)) throw apiError_('NOT_FOUND', 'ไม่มีค่าตั้งค่า ' + name);
-  ctx.db.update('Settings', 'key', name, { value: String(req.value) });
+  if (!apiFind_(ctx.db.read('Settings'), 'key', name)) {
+    if (!API_CREATABLE_SETTINGS[name]) throw apiError_('NOT_FOUND', 'ไม่มีค่าตั้งค่า ' + name);
+    ctx.db.append('Settings', { key: name, value: String(req.value), description: API_CREATABLE_SETTINGS[name] });
+  } else ctx.db.update('Settings', 'key', name, { value: String(req.value) });
   apiLog_(ctx, req.handled_by, 'setting', 'Settings:' + name, String(req.value));
   return { key: name, value: String(req.value) };
 }

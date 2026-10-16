@@ -210,6 +210,12 @@ test('setSetting: แก้ค่าได้ แต่ค่าที่ระ�
   assert.equal(db.t.Settings.find(s => s.key === 'loan_days_p4_6').value, '21');
   for (const k of ['schema_version', 'api_version', 'sample_data']) fail(call(db, { action: 'setSetting', key_name: k, value: '9' }), 'VALIDATION');
   fail(call(db, { action: 'setSetting', key_name: 'nope', value: '1' }), 'NOT_FOUND');
+  // PIN: สร้างแถวให้ถ้ายังไม่มี แล้วแก้/ล้างได้
+  ok(call(db, { action: 'setSetting', key_name: 'admin_pin_hash', value: 's:h' }));
+  assert.equal(db.t.Settings.filter(s => s.key === 'admin_pin_hash').length, 1);
+  ok(call(db, { action: 'setSetting', key_name: 'admin_pin_hash', value: '' }));
+  assert.equal(db.t.Settings.filter(s => s.key === 'admin_pin_hash').length, 1);
+  assert.equal(db.t.Settings.find(s => s.key === 'admin_pin_hash').value, '');
 });
 
 test('ข้อผิดพลาดที่ไม่คาดคิดในอะแดปเตอร์ กลายเป็น INTERNAL ไม่ทำให้ตอบไม่ได้', () => {

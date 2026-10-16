@@ -307,6 +307,25 @@
     </div>
   </div>
 </section>
+<section class="reg" id="pinView" hidden>
+  <div class="card">
+    <h2>PIN ผู้ดูแล</h2>
+    <div class="hint" id="pinState" style="margin-top:0"></div>
+    <label class="f" id="pinCurBox">PIN ปัจจุบัน<input id="pinCur" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+    <div class="grid2">
+      <label class="f">PIN ใหม่ (ตัวเลข 4-8 หลัก)<input id="pinNew" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+      <label class="f">พิมพ์ PIN ใหม่อีกครั้ง<input id="pinNew2" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+    </div>
+    <div class="err" id="pinErr"></div>
+    <div class="toolbar" style="margin-top:12px">
+      <button class="btn" id="pinSave">ตั้ง PIN</button>
+      <button class="btn alt small" id="pinRemove">เลิกใช้ PIN</button>
+      <button class="btn alt small" id="pinLock">🔒 ล็อกตอนนี้</button>
+      <span class="hint" id="pinMsg"></span>
+    </div>
+    <div class="hint">PIN ใช้กันไม่ให้ผู้ใช้ทั่วไปเข้าแท็บหนังสือ สมาชิก พิมพ์ และตั้งค่า (แท็บยืม-คืนไม่ต้องใช้ PIN) ล็อกเองเมื่อไม่ได้ใช้งาน 10 นาที · ลืม PIN: เปิด Google Sheet แท็บ Settings แล้วล้างค่าในแถว admin_pin_hash</div>
+  </div>
+</section>
 <div id="printSheet" aria-hidden="true"></div>
 
 <dialog id="statusDlg">
@@ -382,6 +401,13 @@
   <div class="row"><button class="btn" id="impGo" disabled>นำเข้า</button><button class="btn alt" id="impClose">ปิด</button></div>
 </dialog>
 
+<dialog id="pinDlg">
+  <h3>ใส่ PIN ผู้ดูแล</h3>
+  <input id="pinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN" style="width:100%;font:inherit;font-size:28px;letter-spacing:6px;text-align:center;padding:10px;border:3px solid var(--brand);border-radius:12px">
+  <div class="err" id="pinInErr"></div>
+  <div class="row"><button class="btn small" id="pinOk">ตกลง</button><button class="btn small alt" id="pinCancel">ยกเลิก</button></div>
+</dialog>
+
 <dialog id="infoDlg" class="wide">
   <h3 id="infoTitle"></h3>
   <div id="infoBody"></div>
@@ -401,6 +427,7 @@
 /*__BARCODES__*/
 /*__PRINT__*/
 /*__SETTINGS__*/
+/*__PIN__*/
 </script>
 <script>
 (function () {
@@ -459,16 +486,42 @@
   }
 
   function showSetup() {
-    ['mainView', 'booksView', 'membersView', 'printView', 'settingsView', 'nav'].forEach(function (id) { $(id).hidden = true; }); $('setupView').hidden = false;
+    ['mainView', 'booksView', 'membersView', 'printView', 'settingsView', 'pinView', 'nav'].forEach(function (id) { $(id).hidden = true; }); $('setupView').hidden = false;
     $('cfgUrl').value = config ? config.url : ''; $('cfgKey').value = config ? config.key : '';
     $('cfgCancel').hidden = !config;
     $('net').hidden = true;
   }
   var tab = 'loan';
   function showMain() { $('setupView').hidden = true; $('net').hidden = false; $('nav').hidden = false; go(tab); }
+  var PROTECTED = ['books', 'members', 'print', 'settings'], IDLE_MS = 10 * 60 * 1000, pinUnlocked = false, lastActive = Date.now(), pinLimit = GHTPin.limiter(), pinThen = null;
+  function pinRecord() { return engine ? engine.getData().settings.admin_pin_hash : ''; }
+  function pinNeeded() { return GHTPin.isSet(pinRecord()) && !pinUnlocked; }
+  ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { lastActive = Date.now(); }, true); });
+  setInterval(function () {
+    if (pinUnlocked && Date.now() - lastActive > IDLE_MS) { pinUnlocked = false; if (PROTECTED.indexOf(tab) >= 0 && GHTPin.isSet(pinRecord())) { $('pinDlg').close(); go('loan'); } }
+  }, 30000);
+  function askPin(then) {
+    pinThen = then; $('pinIn').value = ''; $('pinInErr').textContent = '';
+    if (!$('pinDlg').open) $('pinDlg').showModal();
+    $('pinIn').focus();
+  }
+  function submitPin() {
+    var wait = pinLimit.remainingMs();
+    if (wait) { $('pinInErr').textContent = 'ใส่ผิดหลายครั้ง — รออีก ' + Math.ceil(wait / 1000) + ' วินาที'; return; }
+    var p = $('pinIn').value;
+    GHTPin.verify(p, pinRecord()).then(function (ok) {
+      if (!ok) { pinLimit.fail(); $('pinIn').value = ''; $('pinInErr').textContent = pinLimit.remainingMs() ? 'ใส่ผิดหลายครั้ง — รอ 30 วินาที' : 'PIN ไม่ถูกต้อง'; $('pinIn').focus(); return; }
+      pinLimit.ok(); pinUnlocked = true; lastActive = Date.now(); $('pinDlg').close();
+      var f = pinThen; pinThen = null; if (f) f();
+    });
+  }
+  $('pinOk').onclick = submitPin;
+  $('pinIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitPin(); });
+  $('pinCancel').onclick = function () { pinThen = null; $('pinDlg').close(); };
   function go(t) {
+    if (PROTECTED.indexOf(t) >= 0 && pinNeeded()) { askPin(function () { go(t); }); return; }
     tab = t;
-    $('mainView').hidden = t !== 'loan'; $('booksView').hidden = t !== 'books'; $('membersView').hidden = t !== 'members'; $('printView').hidden = t !== 'print'; $('settingsView').hidden = t !== 'settings';
+    $('mainView').hidden = t !== 'loan'; $('booksView').hidden = t !== 'books'; $('membersView').hidden = t !== 'members'; $('printView').hidden = t !== 'print'; $('settingsView').hidden = t !== 'settings'; $('pinView').hidden = t !== 'settings';
     [].forEach.call($('nav').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
     render();
     if (t === 'settings') renderSettings();
@@ -1079,7 +1132,7 @@
         }).join('');
       }
     });
-    $('setForm').innerHTML = h; $('setErr').textContent = ''; $('setMsg').textContent = '';
+    $('setForm').innerHTML = h; $('setErr').textContent = ''; $('setMsg').textContent = ''; renderPin();
   }
   function fld(f, v) {
     var a = ' data-k="' + f.key + '"', dis = f.locked ? ' disabled' : '';
@@ -1093,6 +1146,42 @@
     return o;
   }
   $('setReset').onclick = renderSettings;
+  function renderPin() {
+    var set = GHTPin.isSet(pinRecord());
+    $('pinState').textContent = set ? 'ตั้ง PIN ไว้แล้ว — แท็บหนังสือ สมาชิก พิมพ์ และตั้งค่า ต้องใส่ PIN' : 'ยังไม่ได้ตั้ง PIN — ทุกคนที่เปิดแอปเข้าแท็บจัดการได้';
+    $('pinCurBox').hidden = !set; $('pinRemove').hidden = !set; $('pinLock').hidden = !set;
+    $('pinSave').textContent = set ? 'เปลี่ยน PIN' : 'ตั้ง PIN';
+    ['pinCur', 'pinNew', 'pinNew2'].forEach(function (id) { $(id).value = ''; }); $('pinErr').textContent = '';
+  }
+  function pinWrite(value, okText) {
+    var btn = [$('pinSave'), $('pinRemove')];
+    if (isOffline()) { $('pinErr').textContent = 'ออฟไลน์อยู่ — ต้องต่ออินเทอร์เน็ตก่อน'; return; }
+    btn.forEach(function (x) { x.disabled = true; });
+    regApi().call({ action: 'setSetting', key_name: 'admin_pin_hash', value: value }).then(function (res) {
+      btn.forEach(function (x) { x.disabled = false; });
+      if (!res.ok) { $('pinErr').textContent = backendMsg(res).replace('ไม่รองรับการเพิ่มหลายรายการ', 'ไม่รองรับ PIN'); return; }
+      return sync.pull().then(function () { pinUnlocked = true; lastActive = Date.now(); renderPin(); $('pinMsg').textContent = okText; });
+    });
+  }
+  $('pinSave').onclick = function () {
+    var set = GHTPin.isSet(pinRecord()), n = $('pinNew').value, err = GHTPin.validate(n);
+    $('pinMsg').textContent = '';
+    if (err) { $('pinErr').textContent = err; return; }
+    if (n !== $('pinNew2').value) { $('pinErr').textContent = 'PIN ใหม่สองช่องไม่ตรงกัน'; return; }
+    (set ? GHTPin.verify($('pinCur').value, pinRecord()) : Promise.resolve(true)).then(function (ok) {
+      if (!ok) { $('pinErr').textContent = 'PIN ปัจจุบันไม่ถูกต้อง'; return; }
+      $('pinErr').textContent = '';
+      return GHTPin.make(n).then(function (rec) { pinWrite(rec, set ? 'เปลี่ยน PIN แล้ว ✓' : 'ตั้ง PIN แล้ว ✓'); });
+    }).catch(function (e) { $('pinErr').textContent = e.message; });
+  };
+  $('pinRemove').onclick = function () {
+    $('pinMsg').textContent = '';
+    GHTPin.verify($('pinCur').value, pinRecord()).then(function (ok) {
+      if (!ok) { $('pinErr').textContent = 'ต้องใส่ PIN ปัจจุบันให้ถูกต้องก่อนเลิกใช้'; return; }
+      $('pinErr').textContent = ''; pinWrite('', 'เลิกใช้ PIN แล้ว ✓');
+    });
+  };
+  $('pinLock').onclick = function () { pinUnlocked = false; go('loan'); };
   $('setSave').onclick = function () {
     var err = $('setErr'), msg = $('setMsg'), btn = $('setSave');
     if (isOffline()) { err.textContent = 'ออฟไลน์อยู่ — ต้องต่ออินเทอร์เน็ตก่อนจึงจะบันทึกได้'; return; }

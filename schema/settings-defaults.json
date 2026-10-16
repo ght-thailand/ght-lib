@@ -39,6 +39,7 @@
   { "key": "color_รส", "value": "#BCAAA4", "description": "แถบสีหมวด รส รวมเรื่องสั้น (เทาน้ำตาล — ข้อเสนอ เอกสารไม่ได้กำหนด)" },
   { "key": "color_อ", "value": "#B71C1C", "description": "แถบสีหมวด อ หนังสืออ้างอิง ห้ามยืมออก (แดงเข้ม)" },
 
+  { "key": "admin_pin_hash", "value": "", "description": "รหัส PIN ผู้ดูแล (เก็บแบบแฮช ว่าง = ไม่ใช้ PIN — ล้างค่านี้ถ้าลืม PIN)" },
   { "key": "schema_version", "value": "1", "description": "เวอร์ชันโครงสร้างตาราง (ระบบใช้เอง ห้ามแก้)" },
   { "key": "api_version", "value": "1", "description": "เวอร์ชัน API หลังบ้าน (ระบบใช้เอง ห้ามแก้)" },
   { "key": "sample_data", "value": "false", "description": "true = มีข้อมูลตัวอย่างอยู่ในระบบ (ระบบใช้เอง)" }
