@@ -264,9 +264,9 @@
           <label class="f" id="prStartBox">เริ่มพิมพ์ที่ช่องที่ (ข้ามช่องที่ใช้ไปแล้วบนแผ่นที่เหลือ)<input id="pf_start" type="number" min="1" step="1"></label>
         </div>
         <div id="prCardOpts" hidden>
-          <div class="hint" style="margin-top:0">บัตรขนาดมาตรฐานเท่าบัตรประชาชน 85.6×54 มม. · A4 พิมพ์ได้ 10 ใบ/แผ่น (2×5)</div>
+          <div class="hint" style="margin-top:0">บัตรขนาดมาตรฐานเท่าบัตรประชาชน 85.6×54 มม. · A4 พิมพ์ได้ 5 ใบ/แผ่นแบบหน้า+หลังคู่กัน (หรือ 10 ใบ/แผ่นแบบหน้าเดี่ยว)</div>
           <div class="grid2">
-            <label class="f">พิมพ์ด้าน<select id="pf_side"><option value="both">หน้า + หลัง (หน้า–หลังสลับกัน)</option><option value="front">เฉพาะด้านหน้า</option><option value="back">เฉพาะด้านหลัง</option></select></label>
+            <label class="f">พิมพ์ด้าน<select id="pf_side"><option value="pair">หน้า (ซ้าย) + หลัง (ขวา) ในแผ่นเดียว ติดกัน</option><option value="both">หน้า + หลัง (หน้า–หลังสลับกัน)</option><option value="front">เฉพาะด้านหน้า</option><option value="back">เฉพาะด้านหลัง</option></select></label>
             <label class="f" id="prFlipBox">เครื่องพิมพ์พลิกกระดาษแบบ<select id="pf_flip"><option value="long">พลิกด้านยาว (ปกติ)</option><option value="short">พลิกด้านสั้น</option></select></label>
             <label class="f">สีหลักของบัตร<input id="pf_accent" type="color"></label>
             <label class="f">ระยะห่างระหว่างบัตร (มม.)<input id="pf_gap" type="number" min="0" max="6" step="0.5"></label>
@@ -383,6 +383,14 @@
     <label class="f">รหัสนักเรียน (ของโรงเรียน)<input id="mCode" autocomplete="off"></label>
     <label class="f">ติดต่อผู้ปกครอง<input id="mGuard" autocomplete="off"></label>
     <label class="f" id="mStatusBox">สถานะ<select id="mStatus"></select></label>
+  </div>
+  <div class="photoRow" style="display:flex;gap:12px;align-items:center;margin:8px 0">
+    <div id="mPhotoBox" style="width:72px;height:96px;border:2px dashed var(--line,#bbb);border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#888;font-size:12px;text-align:center;background:#f4f4f4">ไม่มีรูป</div>
+    <div>
+      <label class="btn alt small" style="display:inline-block;cursor:pointer">📷 เลือก/ถ่ายรูป<input id="mPhotoFile" type="file" accept="image/*" hidden></label>
+      <button class="btn alt small" id="mPhotoClear" type="button">ลบรูป</button>
+      <div class="hint" style="margin:4px 0 0">รูปถูกย่อและครอบเป็นสัดส่วนบัตรอัตโนมัติ (ใช้พิมพ์บนบัตร)</div>
+    </div>
   </div>
   <div class="err" id="mErr"></div>
   <div class="row"><button class="btn" id="mSave">บันทึก</button><button class="btn alt" id="mCancel">ยกเลิก</button></div>
@@ -913,7 +921,8 @@
     class_level: ['classlevel', 'ชั้น', 'ระดับชั้น', 'ชั้นเรียน'],
     room: ['room', 'ห้อง'],
     member_type: ['membertype', 'ประเภท', 'ประเภทสมาชิก'],
-    guardian_contact: ['guardiancontact', 'ผู้ปกครอง', 'เบอร์ผู้ปกครอง', 'ติดต่อผู้ปกครอง', 'เบอร์โทร']
+    guardian_contact: ['guardiancontact', 'ผู้ปกครอง', 'เบอร์ผู้ปกครอง', 'ติดต่อผู้ปกครอง', 'เบอร์โทร'],
+    photo_url: ['photourl', 'photo', 'รูป', 'รูปถ่าย', 'ลิงก์รูป']
   };
 
   /** แปลงแถวดิบ (หัวคอลัมน์ไทย/อังกฤษ) → { field: ค่าดิบ } */
@@ -1088,6 +1097,7 @@
     if (cleanKeep(r.nickname)) row.nickname = cleanKeep(r.nickname);
     if (clean(r.room)) row.room = clean(r.room);
     if (clean(r.guardian_contact)) row.guardian_contact = clean(r.guardian_contact);
+    if (/^(https?:\/\/|data:image\/(png|jpe?g|gif|webp);)/i.test(clean(r.photo_url))) row.photo_url = clean(r.photo_url);
     if (clean(r.student_code)) row.student_code = clean(r.student_code);
     var cls = normalizeClass(r.class_level);
     if (cls === null) errors.push('ชั้น "' + cleanKeep(r.class_level) + '" อ่านไม่ออก (ใช้ อ.1-อ.3 หรือ ป.1-ป.6)'); else if (cls) row.class_level = cls;
@@ -1527,7 +1537,8 @@
     }
     return out;
   }
-  function cardSheet(gap) { return { id: 'card', cols: CARD.cols, rows: CARD.rows, w: CARD.w, h: CARD.h, gapX: gap, gapY: gap }; }
+  /** pair=true: สองคอลัมน์ติดกัน (หน้าซ้าย หลังขวา) ไม่มีช่องว่างแนวนอน */
+  function cardSheet(gap, pair) { return { id: 'card', cols: CARD.cols, rows: CARD.rows, w: CARD.w, h: CARD.h, gapX: pair ? 0 : gap, gapY: gap }; }
 
   /* ---------- ชิ้นส่วนเล็ก ---------- */
 
@@ -1620,8 +1631,14 @@
     out += colWrap(x, 0, CARD.w - x - 3, hdrH,
       '<div style="' + oneLine(4.2, 'font-weight:700;color:#fff;') + '">' + esc(it.school) + '</div>' +
       '<div style="' + oneLine(2.8, 'color:#fff;opacity:.9;') + '">บัตรสมาชิกห้องสมุด</div>');
+    var photo = safeUrl(it.photo), pw = 18, nameW = CARD.w - 8;
+    if (photo) {
+      out += box(CARD.w - 4 - pw, 16, pw, 24, 'overflow:hidden;border:0.2mm solid #999;background:#eee;', '<img src="' + esc(photo) + '" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">');
+      nameW = CARD.w - 8 - pw - 2;
+    }
     var name = String(it.name || ''), fs = name.length > 26 ? 4.2 : name.length > 18 ? 5 : 6;
-    out += colWrap(4, 16, CARD.w - 8, 24,
+    if (photo) fs = Math.min(fs, name.length > 16 ? 3.8 : name.length > 11 ? 4.6 : 5.4);
+    out += colWrap(4, 16, nameW, 24,
       '<div style="' + clamp(2, fs, 'font-weight:700;') + '">' + esc(name) + '</div>' +
       (it.sub ? '<div style="' + oneLine(3.8, 'color:#444;') + '">' + esc(it.sub) + '</div>' : ''), 'flex-start');
     out += box(4, 42, CARD.w - 8, 8, 'font-family:' + MONO + ';font-weight:700;display:flex;align-items:flex-end;justify-content:space-between;color:#000;',
@@ -1644,12 +1661,14 @@
   }
 
   /**
-   * members: [{code, school, name, sub, logo}]
-   * o: {side:'both'|'front'|'back', flip:'long'|'short', gap, dx, dy, dxBack, dyBack, accent, backText, guide, limit}
+   * members: [{code, school, name, sub, logo, photo}]
+   * o: {side:'pair'|'both'|'front'|'back', flip:'long'|'short', gap, dx, dy, dxBack, dyBack, accent, backText, guide, limit}
+   * 'pair' หน้าซ้าย หลังขวา ติดกันในแผ่นเดียว 5 ใบ/แผ่น (ตัดแล้วพับหรือเคลือบรวมได้)
    * 'both' คืนหน้าสลับ หน้า1 หลัง1 หน้า2 หลัง2 … (เหมาะกับเครื่องพิมพ์สองหน้าอัตโนมัติ)
    * ด้านหลังเรียงสลับตำแหน่งตามแกนพลิก เพื่อให้บัตรใบเดียวกันตรงกันเมื่อพลิกกระดาษ
    */
   function cardPages(members, o) {
+    if (o.side === 'pair') return pairPages(members, o);
     var sheet = cardSheet(num(o.gap, 2)), per = sheet.cols * sheet.rows, accent = safeColor(o.accent, '#0B6E6E'), guide = o.guide !== false;
     var rects = cellRects(sheet, 0, 0), perSide = o.side === 'both' ? 2 : 1, sheets = pagesCount(members.length, per), pages = [], limit = o.limit || Infinity;
     function slot(k, back) {
@@ -1673,6 +1692,22 @@
       });
     }
     pages.totalPages = sheets * perSide;
+    return pages;
+  }
+
+  function pairPages(members, o) {
+    var sheet = cardSheet(num(o.gap, 2), true), accent = safeColor(o.accent, '#0B6E6E'), guide = o.guide !== false;
+    var rects = cellRects(sheet, 0, 0), per = sheet.rows, sheets = pagesCount(members.length, per), pages = [], limit = o.limit || Infinity;
+    for (var s = 0; s < sheets && pages.length < limit; s++) {
+      var inner = '';
+      for (var k = 0; k < per; k++) {
+        var it = members[s * per + k];
+        if (!it) continue;
+        inner += cardShell(rects[k * 2], cardFront(it, accent), guide) + cardShell(rects[k * 2 + 1], cardBack(it, o.backText), guide);
+      }
+      pages.push(pageHtml(gridLayer(num(o.dx, 0), num(o.dy, 0), inner)));
+    }
+    pages.totalPages = sheets;
     return pages;
   }
 
@@ -2227,6 +2262,32 @@
   $('memList').addEventListener('click', function (e) { var b = e.target.closest('[data-mem]'); if (b) openMember(b.getAttribute('data-mem')); });
 
   var editMem = null;
+  var memPhoto = '';
+  function showMemPhoto() {
+    var u = /^(https?:\/\/|data:image\/)/i.test(memPhoto) ? memPhoto : '';
+    var b = $('mPhotoBox'); b.innerHTML = '';
+    if (!u) { b.textContent = 'ไม่มีรูป'; return; }
+    var im = document.createElement('img'); im.src = u; im.style.cssText = 'width:100%;height:100%;object-fit:cover'; b.appendChild(im);
+  }
+  /** ย่อและครอบรูปเป็น 3:4 (กว้าง 270×สูง 360 px) เก็บเป็น JPEG ขนาดเล็ก (~15-25 KB) */
+  function resizePhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var W = 270, H = 360, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var sc = Math.max(W / im.width, H / im.height), w = im.width * sc, h = im.height * sc, x = cv.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, (H - h) / 3, w, h);   // เลื่อนครอบให้เห็นหน้า (ค่อนไปทางบน)
+        URL.revokeObjectURL(url); resolve(cv.toDataURL('image/jpeg', 0.8));
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('เปิดรูปนี้ไม่ได้')); };
+      im.src = url;
+    });
+  }
+  $('mPhotoFile').addEventListener('change', function (e) {
+    var f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    resizePhoto(f).then(function (d) { memPhoto = d; showMemPhoto(); $('mErr').textContent = ''; }, function (er) { $('mErr').textContent = er.message; });
+  });
+  $('mPhotoClear').onclick = function () { memPhoto = ''; showMemPhoto(); };
   function openMember(id) {
     editMem = id ? engine.getData().members.filter(function (m) { return m.member_id === id; })[0] : null;
     $('mType').innerHTML = opt(R.ENUMS.member_type); $('mClass').innerHTML = opt(R.ENUMS.class_level, '— ไม่ระบุ —'); $('mStatus').innerHTML = opt(R.ENUMS.member_status);
@@ -2236,6 +2297,7 @@
     $('mPrefix').value = m.prefix || ''; $('mFirst').value = m.first_name || ''; $('mLast').value = m.last_name || ''; $('mNick').value = m.nickname || '';
     $('mType').value = m.member_type; $('mClass').value = m.class_level || ''; $('mRoom').value = m.room || ''; $('mCode').value = m.student_code || '';
     $('mGuard').value = m.guardian_contact || ''; $('mStatus').value = m.status; $('mStatusBox').hidden = !editMem;
+    memPhoto = m.photo_url || ''; showMemPhoto();
     $('mErr').textContent = ''; $('mSave').disabled = false;
     $('memDlg').showModal(); $('mFirst').focus();
   }
@@ -2244,7 +2306,7 @@
   $('mSave').onclick = function () {
     var err = $('mErr'); err.textContent = '';
     if (isOffline()) return (err.textContent = 'ออฟไลน์ — ต้องต่ออินเทอร์เน็ตก่อนบันทึก');
-    var raw = { prefix: val('mPrefix'), first_name: val('mFirst'), last_name: val('mLast'), nickname: val('mNick'), member_type: val('mType'), class_level: val('mClass'), room: val('mRoom'), student_code: val('mCode'), guardian_contact: val('mGuard') };
+    var raw = { prefix: val('mPrefix'), first_name: val('mFirst'), last_name: val('mLast'), nickname: val('mNick'), member_type: val('mType'), class_level: val('mClass'), room: val('mRoom'), photo_url: memPhoto, student_code: val('mCode'), guardian_contact: val('mGuard') };
     var p = R.memberFromRow(raw);
     if (p.errors.length) return (err.textContent = p.errors.join('\n'));
     $('mSave').disabled = true; err.style.color = 'var(--info)'; err.textContent = 'กำลังบันทึก…';
@@ -2260,7 +2322,7 @@
       return;
     }
     var patch = { member_id: editMem.member_id };
-    ['prefix', 'first_name', 'last_name', 'nickname', 'member_type', 'class_level', 'room', 'student_code', 'guardian_contact'].forEach(function (k) {
+    ['prefix', 'first_name', 'last_name', 'nickname', 'member_type', 'class_level', 'room', 'student_code', 'guardian_contact', 'photo_url'].forEach(function (k) {
       var nv = raw[k] === undefined ? '' : String(p.row[k] === undefined ? '' : p.row[k]);
       if (nv !== String(editMem[k] === undefined || editMem[k] === null ? '' : editMem[k])) patch[k] = nv;
     });
@@ -2354,7 +2416,7 @@
   /* ---------- พิมพ์สติกเกอร์และบัตร (ทำงานในเครื่อง ไม่ต้องใช้อินเทอร์เน็ต) ---------- */
   var P = GHTPrint;
   var pr = { kind: 'book', sel: {}, prefs: null, loaded: false };
-  var PREF_DEFAULT = { kind: 'book', sheet: 'l65', cols: 3, rows: 8, w: 63.5, h: 33.9, gapX: 2.5, gapY: 0, start: 1, dx: 0, dy: 0, dxBack: 0, dyBack: 0, side: 'both', flip: 'long', gap: 2, accent: '#0B6E6E', backText: 'หากพบบัตรนี้ กรุณาส่งคืนห้องสมุดโรงเรียน' };
+  var PREF_DEFAULT = { kind: 'book', sheet: 'l65', cols: 3, rows: 8, w: 63.5, h: 33.9, gapX: 2.5, gapY: 0, start: 1, dx: 0, dy: 0, dxBack: 0, dyBack: 0, side: 'pair', flip: 'long', gap: 2, accent: '#0B6E6E', backText: 'หากพบบัตรนี้ กรุณาส่งคืนห้องสมุดโรงเรียน' };
 
   function prefsFromUi() {
     var p = {}, k;
@@ -2382,7 +2444,7 @@
     if (pr.kind === 'card') {
       d.members.forEach(function (m) {
         if (!pr.sel[m.member_id]) return;
-        items.push({ code: m.member_id, school: school, name: nameOf(m) + (m.nickname ? ' (' + m.nickname + ')' : ''), sub: [m.class_level || m.member_type, m.room ? 'ห้อง ' + m.room : ''].filter(Boolean).join(' '), logo: s.school_logo_url || '' });
+        items.push({ code: m.member_id, school: school, name: nameOf(m) + (m.nickname ? ' (' + m.nickname + ')' : ''), sub: [m.class_level || m.member_type, m.room ? 'ห้อง ' + m.room : ''].filter(Boolean).join(' '), logo: s.school_logo_url || '', photo: m.photo_url || '' });
       });
     } else {
       var bk = {}; d.books.forEach(function (b) { bk[b.book_id] = b; });
@@ -2453,7 +2515,7 @@
     $('prTest').disabled = !!err;
     if (can) {
       var pages = buildPages(items, { limit: 2 }), sc = 0.42;
-      $('prPages').textContent = 'ทั้งหมด ' + pages.totalPages + ' หน้ากระดาษ A4' + (card && pr.prefs.side === 'both' ? ' (หน้า–หลังสลับกัน: ' + pages.totalPages / 2 + ' แผ่น)' : '') + (pages.totalPages > pages.length ? ' · ตัวอย่างแสดง ' + pages.length + ' หน้าแรก' : '');
+      $('prPages').textContent = 'ทั้งหมด ' + pages.totalPages + ' หน้ากระดาษ A4' + (card && pr.prefs.side === 'pair' ? ' (หน้า+หลังคู่กัน 5 ใบ/แผ่น)' : '') + (card && pr.prefs.side === 'both' ? ' (หน้า–หลังสลับกัน: ' + pages.totalPages / 2 + ' แผ่น)' : '') + (pages.totalPages > pages.length ? ' · ตัวอย่างแสดง ' + pages.length + ' หน้าแรก' : '');
       pv.innerHTML = pages.map(function (h, i) { return '<figure class="pvp"><div class="pvbox" style="width:' + 210 * sc + 'mm;height:' + 297 * sc + 'mm"><div style="transform:scale(' + sc + ');transform-origin:0 0;width:210mm">' + h + '</div></div><figcaption>' + (card && pr.prefs.side === 'both' ? (i % 2 ? 'ด้านหลัง' : 'ด้านหน้า') : 'หน้า ' + (i + 1)) + '</figcaption></figure>'; }).join('');
     } else { $('prPages').textContent = err ? '' : 'เลือกรายการทางซ้ายเพื่อดูตัวอย่าง'; }
   }
@@ -2483,7 +2545,7 @@
     (pr.found || []).slice(0, n).forEach(function (r) { pr.sel[r.id] = 1; }); renderPrint();
   };
   [].forEach.call(document.querySelectorAll('#printView [id^=pf_]'), function (el) { el.addEventListener('input', function () { savePrefs(); renderPrint(); }); el.addEventListener('change', function () { savePrefs(); renderPrint(); }); });
-  $('prTest').onclick = function () { var s = pr.kind === 'card' ? P.cardSheet(pr.prefs.gap) : printSheetDef(); doPrint(P.testPage(s, { dx: pr.prefs.dx, dy: pr.prefs.dy })); };
+  $('prTest').onclick = function () { var s = pr.kind === 'card' ? P.cardSheet(pr.prefs.gap, pr.prefs.side === 'pair') : printSheetDef(); doPrint(P.testPage(s, { dx: pr.prefs.dx, dy: pr.prefs.dy })); };
   $('prGo').onclick = function () { var items = printItems(); if (items.length) doPrint(buildPages(items)); };
   // เปิดแท็บพิมพ์พร้อมเลือกรายการไว้ให้ (เช่น เล่มที่เพิ่งนำเข้า)
   function openPrint(kind, ids) {

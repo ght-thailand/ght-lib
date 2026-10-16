@@ -108,7 +108,8 @@
     class_level: ['classlevel', 'ชั้น', 'ระดับชั้น', 'ชั้นเรียน'],
     room: ['room', 'ห้อง'],
     member_type: ['membertype', 'ประเภท', 'ประเภทสมาชิก'],
-    guardian_contact: ['guardiancontact', 'ผู้ปกครอง', 'เบอร์ผู้ปกครอง', 'ติดต่อผู้ปกครอง', 'เบอร์โทร']
+    guardian_contact: ['guardiancontact', 'ผู้ปกครอง', 'เบอร์ผู้ปกครอง', 'ติดต่อผู้ปกครอง', 'เบอร์โทร'],
+    photo_url: ['photourl', 'photo', 'รูป', 'รูปถ่าย', 'ลิงก์รูป']
   };
 
   /** แปลงแถวดิบ (หัวคอลัมน์ไทย/อังกฤษ) → { field: ค่าดิบ } */
@@ -283,6 +284,7 @@
     if (cleanKeep(r.nickname)) row.nickname = cleanKeep(r.nickname);
     if (clean(r.room)) row.room = clean(r.room);
     if (clean(r.guardian_contact)) row.guardian_contact = clean(r.guardian_contact);
+    if (/^(https?:\/\/|data:image\/(png|jpe?g|gif|webp);)/i.test(clean(r.photo_url))) row.photo_url = clean(r.photo_url);
     if (clean(r.student_code)) row.student_code = clean(r.student_code);
     var cls = normalizeClass(r.class_level);
     if (cls === null) errors.push('ชั้น "' + cleanKeep(r.class_level) + '" อ่านไม่ออก (ใช้ อ.1-อ.3 หรือ ป.1-ป.6)'); else if (cls) row.class_level = cls;

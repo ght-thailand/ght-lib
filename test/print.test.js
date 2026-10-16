@@ -103,6 +103,30 @@ test('บัตร: ตัวเลื่อนด้านหลังแยก
   assert.ok(pages[0].includes('left:1mm;top:2mm') && pages[1].includes('left:3mm;top:4mm'));
 });
 
+test('บัตรแบบคู่: หน้าซ้าย-หลังขวา ติดกัน 5 คู่/แผ่น กึ่งกลางหน้า', () => {
+  const members = Array.from({ length: 7 }, (_, i) => mem(i + 1));
+  const pages = P.cardPages(members, { side: 'pair', gap: 2 });
+  assert.equal(pages.length, 2); assert.equal(pages.totalPages, 2);
+  const h = pages[0];
+  assert.equal((h.match(/border-radius:3\.2mm/g) || []).length, 10);
+  const left = (210 - 171.2) / 2;
+  assert.ok(h.includes('left:' + (Math.round(left * 100) / 100) + 'mm;top:'), 'ซ้ายสุด');
+  assert.ok(h.includes('left:' + (Math.round((left + 85.6) * 100) / 100) + 'mm;top:'), 'ขอบซ้ายของด้านหลัง = ขอบขวาของด้านหน้า');
+  const posOf = code => { const i = h.indexOf(code), cut = h.lastIndexOf('border-radius:3.2mm', i), st = h.lastIndexOf('<div style="position:absolute;left:', cut); const m = /left:([\d.]+)mm;top:([\d.]+)mm/.exec(h.slice(st)); return [Number(m[1]), Number(m[2])]; };
+  const f = posOf('บัตรสมาชิกห้องสมุด'.slice(0, 0) + members[0].code);   // รหัสโผล่ครั้งแรกที่ด้านหน้า
+  assert.ok(Math.abs(f[0] - left) < 0.02);
+  assert.equal(P.validateSheet(P.cardSheet(2, true)), null);
+});
+
+test('บัตร: รูปสมาชิกแสดงเมื่อเป็น https/data:image เท่านั้น และไม่ทำให้ HTML แตก', () => {
+  const ok = P.cardPages([mem(1, { photo: 'data:image/jpeg;base64,/9j/AAAA' })], { side: 'front' })[0];
+  assert.ok(ok.includes('data:image/jpeg;base64,/9j/AAAA') && ok.includes('object-fit:cover'));
+  const bad = P.cardPages([mem(1, { photo: 'javascript:alert(1)' })], { side: 'front' })[0];
+  assert.ok(!bad.includes('javascript:') && !bad.includes('object-fit:cover'));
+  const none = P.cardPages([mem(1)], { side: 'front' })[0];
+  assert.ok(!none.includes('object-fit:cover'));
+});
+
 test('หน้าทดสอบ: มีกรอบครบทุกช่อง', () => {
   const s = P.sheetById('l65'), html = P.testPage(s)[0];
   assert.equal((html.match(/border:0\.25mm solid #000/g) || []).length, 65);

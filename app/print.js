@@ -53,7 +53,8 @@
     }
     return out;
   }
-  function cardSheet(gap) { return { id: 'card', cols: CARD.cols, rows: CARD.rows, w: CARD.w, h: CARD.h, gapX: gap, gapY: gap }; }
+  /** pair=true: สองคอลัมน์ติดกัน (หน้าซ้าย หลังขวา) ไม่มีช่องว่างแนวนอน */
+  function cardSheet(gap, pair) { return { id: 'card', cols: CARD.cols, rows: CARD.rows, w: CARD.w, h: CARD.h, gapX: pair ? 0 : gap, gapY: gap }; }
 
   /* ---------- ชิ้นส่วนเล็ก ---------- */
 
@@ -146,8 +147,14 @@
     out += colWrap(x, 0, CARD.w - x - 3, hdrH,
       '<div style="' + oneLine(4.2, 'font-weight:700;color:#fff;') + '">' + esc(it.school) + '</div>' +
       '<div style="' + oneLine(2.8, 'color:#fff;opacity:.9;') + '">บัตรสมาชิกห้องสมุด</div>');
+    var photo = safeUrl(it.photo), pw = 18, nameW = CARD.w - 8;
+    if (photo) {
+      out += box(CARD.w - 4 - pw, 16, pw, 24, 'overflow:hidden;border:0.2mm solid #999;background:#eee;', '<img src="' + esc(photo) + '" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">');
+      nameW = CARD.w - 8 - pw - 2;
+    }
     var name = String(it.name || ''), fs = name.length > 26 ? 4.2 : name.length > 18 ? 5 : 6;
-    out += colWrap(4, 16, CARD.w - 8, 24,
+    if (photo) fs = Math.min(fs, name.length > 16 ? 3.8 : name.length > 11 ? 4.6 : 5.4);
+    out += colWrap(4, 16, nameW, 24,
       '<div style="' + clamp(2, fs, 'font-weight:700;') + '">' + esc(name) + '</div>' +
       (it.sub ? '<div style="' + oneLine(3.8, 'color:#444;') + '">' + esc(it.sub) + '</div>' : ''), 'flex-start');
     out += box(4, 42, CARD.w - 8, 8, 'font-family:' + MONO + ';font-weight:700;display:flex;align-items:flex-end;justify-content:space-between;color:#000;',
@@ -170,12 +177,14 @@
   }
 
   /**
-   * members: [{code, school, name, sub, logo}]
-   * o: {side:'both'|'front'|'back', flip:'long'|'short', gap, dx, dy, dxBack, dyBack, accent, backText, guide, limit}
+   * members: [{code, school, name, sub, logo, photo}]
+   * o: {side:'pair'|'both'|'front'|'back', flip:'long'|'short', gap, dx, dy, dxBack, dyBack, accent, backText, guide, limit}
+   * 'pair' หน้าซ้าย หลังขวา ติดกันในแผ่นเดียว 5 ใบ/แผ่น (ตัดแล้วพับหรือเคลือบรวมได้)
    * 'both' คืนหน้าสลับ หน้า1 หลัง1 หน้า2 หลัง2 … (เหมาะกับเครื่องพิมพ์สองหน้าอัตโนมัติ)
    * ด้านหลังเรียงสลับตำแหน่งตามแกนพลิก เพื่อให้บัตรใบเดียวกันตรงกันเมื่อพลิกกระดาษ
    */
   function cardPages(members, o) {
+    if (o.side === 'pair') return pairPages(members, o);
     var sheet = cardSheet(num(o.gap, 2)), per = sheet.cols * sheet.rows, accent = safeColor(o.accent, '#0B6E6E'), guide = o.guide !== false;
     var rects = cellRects(sheet, 0, 0), perSide = o.side === 'both' ? 2 : 1, sheets = pagesCount(members.length, per), pages = [], limit = o.limit || Infinity;
     function slot(k, back) {
@@ -199,6 +208,22 @@
       });
     }
     pages.totalPages = sheets * perSide;
+    return pages;
+  }
+
+  function pairPages(members, o) {
+    var sheet = cardSheet(num(o.gap, 2), true), accent = safeColor(o.accent, '#0B6E6E'), guide = o.guide !== false;
+    var rects = cellRects(sheet, 0, 0), per = sheet.rows, sheets = pagesCount(members.length, per), pages = [], limit = o.limit || Infinity;
+    for (var s = 0; s < sheets && pages.length < limit; s++) {
+      var inner = '';
+      for (var k = 0; k < per; k++) {
+        var it = members[s * per + k];
+        if (!it) continue;
+        inner += cardShell(rects[k * 2], cardFront(it, accent), guide) + cardShell(rects[k * 2 + 1], cardBack(it, o.backText), guide);
+      }
+      pages.push(pageHtml(gridLayer(num(o.dx, 0), num(o.dy, 0), inner)));
+    }
+    pages.totalPages = sheets;
     return pages;
   }
 
