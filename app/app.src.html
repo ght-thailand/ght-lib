@@ -122,6 +122,34 @@
   table.pv th, table.pv td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
   .scroll { max-height: 34vh; overflow: auto; }
   .ids { font-family: Consolas, monospace; font-size: 15px; background: #f4f6f8; border-radius: 8px; padding: 8px 10px; max-height: 28vh; overflow: auto; user-select: all; }
+
+  .pk { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+  .pk input { width: 22px; height: 22px; flex: none; }
+  .pk .t, .pk .s { display: block; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .seg button { font: inherit; font-size: 16px; border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 18px; cursor: pointer; color: var(--ink); }
+  .seg button.on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+  .prgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .prgrid { grid-template-columns: minmax(0, 1fr); } }
+  #prList { max-height: 46vh; overflow: auto; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 10px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 8px; }
+  .grid3 label.f input, .grid4 label.f input { padding: 8px 8px; font-size: 16px; }
+  label.f input[type=color] { padding: 2px; height: 44px; }
+  details.adv { margin-top: 12px; }
+  details.adv summary { cursor: pointer; color: var(--muted); font-size: 15px; }
+  .pvrow { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+  .pvp { margin: 0; }
+  .pvp figcaption { text-align: center; font-size: 14px; color: var(--muted); }
+  .pvbox { overflow: hidden; border: 1px solid var(--line); background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  #printSheet { display: none; }
+  @media print {
+    @page { size: A4 portrait; margin: 0; }
+    html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+    body > *:not(#printSheet) { display: none !important; }
+    #printSheet { display: block !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #printSheet .pg:last-child { break-after: auto !important; page-break-after: auto !important; }
+  }
 </style>
 </head>
 <body>
@@ -131,6 +159,7 @@
     <button data-tab="loan" class="on">ยืม-คืน</button>
     <button data-tab="books">หนังสือ</button>
     <button data-tab="members">สมาชิก</button>
+    <button data-tab="print">พิมพ์</button>
   </nav>
   <button class="pill wait" id="net">● กำลังเชื่อมต่อ…</button>
 </header>
@@ -192,6 +221,76 @@
     <button class="btn alt" id="cfgCancel" hidden>ยกเลิก</button>
   </div>
 </section>
+
+<section class="reg" id="printView" hidden>
+  <div class="card">
+    <div class="seg" id="prKind">
+      <button data-kind="book" class="on">🏷 สติกเกอร์ปกหลัง (บาร์โค้ดเล่ม)</button>
+      <button data-kind="spine">📚 สติกเกอร์สันหนังสือ</button>
+      <button data-kind="card">🪪 บัตรสมาชิก</button>
+    </div>
+    <div class="prgrid">
+      <div>
+        <div class="toolbar">
+          <input type="search" id="prQ" placeholder="ค้นหาชื่อเรื่อง ชื่อสมาชิก ชั้น รหัส" aria-label="ค้นหารายการที่จะพิมพ์">
+        </div>
+        <div class="toolbar">
+          <button class="mini" id="prAll">เลือกทั้งหมดที่ค้นเจอ</button>
+          <button class="mini" id="prNone">ล้างที่เลือก</button>
+          <span style="font-size:14px;color:var(--muted)">ล่าสุด <input id="prLatestN" type="number" min="1" value="30" style="width:64px;font:inherit;font-size:14px;padding:3px 6px;border:1px solid var(--line);border-radius:8px"> รายการ</span>
+          <button class="mini" id="prLatest">เลือก</button>
+        </div>
+        <div class="hint" id="prCount"></div>
+        <div class="hint" id="prSel" style="font-weight:700;color:var(--brand)"></div>
+        <div class="hint" id="prHelpBook">หนึ่งเล่ม = หนึ่งดวง ถ้ามีหลายเล่มของเรื่องเดียวกันให้ติ๊กทีละเล่ม</div>
+        <ul class="items" id="prList"></ul>
+      </div>
+      <div>
+        <div id="prSheetOpts">
+          <label class="f">แผ่นสติกเกอร์ A4<select id="pf_sheet"></select></label>
+          <div id="prSheetCustom" class="grid4" hidden>
+            <label class="f">คอลัมน์<input id="pf_cols" type="number" min="1" step="1"></label>
+            <label class="f">แถว<input id="pf_rows" type="number" min="1" step="1"></label>
+            <label class="f">กว้าง (มม.)<input id="pf_w" type="number" step="0.1"></label>
+            <label class="f">สูง (มม.)<input id="pf_h" type="number" step="0.1"></label>
+            <label class="f">ห่างแนวนอน<input id="pf_gapX" type="number" step="0.1"></label>
+            <label class="f">ห่างแนวตั้ง<input id="pf_gapY" type="number" step="0.1"></label>
+          </div>
+          <label class="f" id="prStartBox">เริ่มพิมพ์ที่ช่องที่ (ข้ามช่องที่ใช้ไปแล้วบนแผ่นที่เหลือ)<input id="pf_start" type="number" min="1" step="1"></label>
+        </div>
+        <div id="prCardOpts" hidden>
+          <div class="hint" style="margin-top:0">บัตรขนาดมาตรฐานเท่าบัตรประชาชน 85.6×54 มม. · A4 พิมพ์ได้ 10 ใบ/แผ่น (2×5)</div>
+          <div class="grid2">
+            <label class="f">พิมพ์ด้าน<select id="pf_side"><option value="both">หน้า + หลัง (หน้า–หลังสลับกัน)</option><option value="front">เฉพาะด้านหน้า</option><option value="back">เฉพาะด้านหลัง</option></select></label>
+            <label class="f" id="prFlipBox">เครื่องพิมพ์พลิกกระดาษแบบ<select id="pf_flip"><option value="long">พลิกด้านยาว (ปกติ)</option><option value="short">พลิกด้านสั้น</option></select></label>
+            <label class="f">สีหลักของบัตร<input id="pf_accent" type="color"></label>
+            <label class="f">ระยะห่างระหว่างบัตร (มม.)<input id="pf_gap" type="number" min="0" max="6" step="0.5"></label>
+          </div>
+          <label class="f" id="prBack">ข้อความด้านหลังบัตร<textarea id="pf_backText" style="min-height:60px"></textarea></label>
+        </div>
+        <details class="adv"><summary>ปรับตำแหน่งถ้าพิมพ์เยื้อง (มม.)</summary>
+          <div class="grid4">
+            <label class="f">ขยับขวา (+)<input id="pf_dx" type="number" step="0.1"></label>
+            <label class="f">ขยับลง (+)<input id="pf_dy" type="number" step="0.1"></label>
+            <label class="f">ด้านหลัง ขวา<input id="pf_dxBack" type="number" step="0.1"></label>
+            <label class="f">ด้านหลัง ลง<input id="pf_dyBack" type="number" step="0.1"></label>
+          </div>
+          <div class="hint">พิมพ์ “หน้าทดสอบ” ลงกระดาษเปล่า ซ้อนกับแผ่นสติกเกอร์แล้วยกส่องไฟ ดูว่าเยื้องไปทางไหนกี่มิล แล้วใส่ตัวเลขชดเชย</div>
+        </details>
+        <div class="err" id="prErr"></div>
+        <div id="prWarn" style="margin-top:10px"></div>
+        <div class="toolbar" style="margin-top:14px">
+          <button class="btn" id="prGo" disabled>🖨 พิมพ์</button>
+          <button class="btn alt small" id="prTest">หน้าทดสอบตำแหน่ง</button>
+        </div>
+        <div class="hint">ในหน้าต่างพิมพ์ของเบราว์เซอร์: ขนาดกระดาษ A4 · สเกล 100% (ห้ามเลือก “พอดีหน้า”) · ระยะขอบ “ไม่มี” · เปิด “กราฟิกพื้นหลัง” · พิมพ์กระดาษธรรมดาทดสอบก่อนใช้สติกเกอร์จริง</div>
+        <div class="hint" id="prPages"></div>
+      </div>
+    </div>
+    <div class="pvrow" id="prPreview"></div>
+  </div>
+</section>
+<div id="printSheet" aria-hidden="true"></div>
 
 <dialog id="statusDlg">
   <h3>สถานะการเชื่อมต่อ</h3>
@@ -269,7 +368,7 @@
 <dialog id="infoDlg" class="wide">
   <h3 id="infoTitle"></h3>
   <div id="infoBody"></div>
-  <div class="row"><button class="btn alt small" id="infoCopy" hidden>คัดลอกรหัส</button><button class="btn small" id="infoClose">ปิด</button></div>
+  <div class="row"><button class="btn alt small" id="infoPrint" hidden>🖨 พิมพ์บัตร</button><button class="btn alt small" id="infoCopy" hidden>คัดลอกรหัส</button><button class="btn small" id="infoClose">ปิด</button></div>
 </dialog>
 
 <dialog id="camDlg">
@@ -282,6 +381,8 @@
 <script>
 /*__CORE__*/
 /*__REGISTRY__*/
+/*__BARCODES__*/
+/*__PRINT__*/
 </script>
 <script>
 (function () {
@@ -340,7 +441,7 @@
   }
 
   function showSetup() {
-    ['mainView', 'booksView', 'membersView', 'nav'].forEach(function (id) { $(id).hidden = true; }); $('setupView').hidden = false;
+    ['mainView', 'booksView', 'membersView', 'printView', 'nav'].forEach(function (id) { $(id).hidden = true; }); $('setupView').hidden = false;
     $('cfgUrl').value = config ? config.url : ''; $('cfgKey').value = config ? config.key : '';
     $('cfgCancel').hidden = !config;
     $('net').hidden = true;
@@ -349,7 +450,7 @@
   function showMain() { $('setupView').hidden = true; $('net').hidden = false; $('nav').hidden = false; go(tab); }
   function go(t) {
     tab = t;
-    $('mainView').hidden = t !== 'loan'; $('booksView').hidden = t !== 'books'; $('membersView').hidden = t !== 'members';
+    $('mainView').hidden = t !== 'loan'; $('booksView').hidden = t !== 'books'; $('membersView').hidden = t !== 'members'; $('printView').hidden = t !== 'print';
     [].forEach.call($('nav').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
     render();
     if (t === 'loan') focusScan();
@@ -433,7 +534,7 @@
     }).join('') : '<li class="empty">ยังไม่มีรายการ</li>';
     renderMember(v.member);
     renderNet();
-    if (tab !== 'loan') renderReg();
+    if (tab === 'print') initPrint().then(renderPrint); else if (tab !== 'loan') renderReg();
   }
 
   function renderMember(m) {
@@ -518,7 +619,9 @@
   function opt(list, blank) { return (blank !== undefined ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join(''); }
   function val(id) { return $(id).value.trim(); }
   function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
-  function info(title, html, copyText) {
+  function info(title, html, copyText, printIds) {
+    $('infoPrint').hidden = !printIds;
+    $('infoPrint').onclick = function () { $('infoDlg').close(); openPrint(printIds[0], printIds.slice(1)); };
     $('infoTitle').textContent = title; $('infoBody').innerHTML = html;
     $('infoCopy').hidden = !copyText;
     $('infoCopy').onclick = function () {
@@ -695,7 +798,7 @@
       R.importMembers(regApi(), plan).then(function (r) {
         if (r.stopped || r.failed.length) return done(r.stopped || r.failed[0].message);
         $('memDlg').close(); afterWrite();
-        info('เพิ่มสมาชิกแล้ว', '<p><b>' + esc(nameOf(p.row)) + '</b></p><p>รหัสบัตรสมาชิก (ใช้พิมพ์บัตร):</p><div class="ids">' + esc(r.member_ids[0]) + '</div>', r.member_ids[0]);
+        info('เพิ่มสมาชิกแล้ว', '<p><b>' + esc(nameOf(p.row)) + '</b></p><p>รหัสบัตรสมาชิก (ใช้พิมพ์บัตร):</p><div class="ids">' + esc(r.member_ids[0]) + '</div>', r.member_ids[0], ['card', r.member_ids[0]]);
       });
       return;
     }
@@ -782,11 +885,155 @@
         (r.stopped ? '<small>หยุดกลางทาง: ' + esc(r.stopped) + ' — แก้ปัญหาแล้วกดนำเข้าอีกครั้ง ระบบจะข้ามรายการที่ลงไปแล้วให้</small>' : '') + '</div></div>';
       if (r.failed.length) html += '<div class="fail">บันทึกไม่ได้ ' + r.failed.length + ' รายการ: ' + r.failed.slice(0, 8).map(function (f) { return 'บรรทัด ' + f.line + ' (' + esc(f.message) + ')'; }).join(', ') + '</div>';
       if (imp.kind === 'books' && r.copy_ids.length) html += '<div class="row" style="margin-top:8px"><button class="btn small alt" id="impIds">ดูรหัสบาร์โค้ดของเล่มที่เพิ่ม (' + r.copy_ids.length + ')</button></div>';
+      var ids = imp.kind === 'books' ? r.copy_ids : (r.member_ids || []);
+      if (ids.length) html += '<div class="row" style="margin-top:8px"><button class="btn small" id="impPrint">🖨 พิมพ์' + (imp.kind === 'books' ? 'สติกเกอร์' : 'บัตร') + 'ที่เพิ่งเพิ่ม (' + ids.length + ')</button></div>';
       res.innerHTML = html;
+      var pb = $('impPrint'); if (pb) pb.onclick = function () { $('impDlg').close(); openPrint(imp.kind === 'books' ? 'book' : 'card', ids); };
       var b = $('impIds'); if (b) b.onclick = function () { info('รหัสบาร์โค้ดของเล่มที่เพิ่ม', '<div class="ids">' + r.copy_ids.map(esc).join('<br>') + '</div>', r.copy_ids.join('\n')); };
       afterWrite().then(previewImport);
     });
   };
+
+  /* ---------- พิมพ์สติกเกอร์และบัตร (ทำงานในเครื่อง ไม่ต้องใช้อินเทอร์เน็ต) ---------- */
+  var P = GHTPrint;
+  var pr = { kind: 'book', sel: {}, prefs: null, loaded: false };
+  var PREF_DEFAULT = { kind: 'book', sheet: 'l65', cols: 3, rows: 8, w: 63.5, h: 33.9, gapX: 2.5, gapY: 0, start: 1, dx: 0, dy: 0, dxBack: 0, dyBack: 0, side: 'both', flip: 'long', gap: 2, accent: '#0B6E6E', backText: 'หากพบบัตรนี้ กรุณาส่งคืนห้องสมุดโรงเรียน' };
+
+  function prefsFromUi() {
+    var p = {}, k;
+    for (k in PREF_DEFAULT) {
+      var el = $('pf_' + k); if (!el) { p[k] = pr.prefs[k]; continue; }
+      p[k] = typeof PREF_DEFAULT[k] === 'number' ? (isFinite(parseFloat(el.value)) ? parseFloat(el.value) : PREF_DEFAULT[k]) : el.value;
+    }
+    p.kind = pr.kind;
+    return p;
+  }
+  function prefsToUi() { for (var k in PREF_DEFAULT) { var el = $('pf_' + k); if (el) el.value = pr.prefs[k]; } }
+  function savePrefs() { pr.prefs = prefsFromUi(); store.set('printPrefs', pr.prefs).catch(function () {}); }
+
+  function initPrint() {
+    if (pr.loaded) return Promise.resolve();
+    pr.loaded = true;
+    $('pf_sheet').innerHTML = P.SHEETS.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + '</option>'; }).join('') + '<option value="custom">กำหนดขนาดเอง…</option>';
+    return store.get('printPrefs').then(function (p) {
+      pr.prefs = Object.assign({}, PREF_DEFAULT, p || {}); pr.kind = pr.prefs.kind; prefsToUi();
+    }).catch(function () { pr.prefs = Object.assign({}, PREF_DEFAULT); prefsToUi(); });
+  }
+
+  function printItems() {
+    var d = engine.getData(), s = d.settings, school = s.school_name || '', items = [], q = norm($('prQ').value);
+    if (pr.kind === 'card') {
+      d.members.forEach(function (m) {
+        if (!pr.sel[m.member_id]) return;
+        items.push({ code: m.member_id, school: school, name: nameOf(m) + (m.nickname ? ' (' + m.nickname + ')' : ''), sub: [m.class_level || m.member_type, m.room ? 'ห้อง ' + m.room : ''].filter(Boolean).join(' '), logo: s.school_logo_url || '' });
+      });
+    } else {
+      var bk = {}; d.books.forEach(function (b) { bk[b.book_id] = b; });
+      d.copies.forEach(function (c) {
+        if (!pr.sel[c.copy_id]) return;
+        var b = bk[c.book_id] || {};
+        items.push({ code: c.copy_id, school: school, title: b.title || '', call: b.call_number || '', color: s['color_' + b.dewey_class] || '' });
+      });
+    }
+    return items;
+  }
+  function printSheetDef() {
+    var p = pr.prefs;
+    return p.sheet === 'custom' ? P.customSheet(p) : P.sheetById(p.sheet);
+  }
+  function cardOpts(extra) {
+    var p = pr.prefs;
+    return Object.assign({ side: p.side, flip: p.flip, gap: p.gap, dx: p.dx, dy: p.dy, dxBack: p.dxBack, dyBack: p.dyBack, accent: p.accent, backText: p.backText }, extra || {});
+  }
+  function buildPages(items, extra) {
+    var p = pr.prefs;
+    if (pr.kind === 'card') return P.cardPages(items, cardOpts(extra));
+    return P.stickerPages(items, Object.assign({ kind: pr.kind, sheet: printSheetDef(), start: p.start, dx: p.dx, dy: p.dy }, extra || {}));
+  }
+
+  function renderPrint() {
+    if (!engine || !pr.prefs) return;
+    var d = engine.getData(), card = pr.kind === 'card', q = norm($('prQ').value), list = [], total = 0;
+    [].forEach.call($('prKind').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-kind') === pr.kind); });
+    $('prCardOpts').hidden = !card; $('prSheetOpts').hidden = card;
+    $('prSheetCustom').hidden = card || pr.prefs.sheet !== 'custom';
+    $('prStartBox').hidden = card;
+    $('prBack').hidden = !card || pr.prefs.side === 'front';
+    $('prFlipBox').hidden = !card || pr.prefs.side !== 'both';
+    $('prHelpBook').hidden = card;
+    var bk = {}; d.books.forEach(function (b) { bk[b.book_id] = b; });
+    if (card) {
+      list = d.members.filter(function (m) { return !q || norm([nameOf(m), m.nickname, m.class_level, m.room, m.member_id].join(' ')).indexOf(q) >= 0; })
+        .sort(function (a, b) { return String(a.class_level).localeCompare(String(b.class_level), 'th') || String(a.first_name).localeCompare(String(b.first_name), 'th'); })
+        .map(function (m) { return { id: m.member_id, t: nameOf(m), s: [m.class_level || m.member_type, m.room ? 'ห้อง ' + m.room : '', m.member_id].filter(Boolean).join(' · '), color: 'var(--brand)' }; });
+      total = d.members.length;
+    } else {
+      list = d.copies.filter(function (c) {
+        var b = bk[c.book_id] || {};
+        return !q || norm([b.title, b.author, b.call_number, c.copy_id].join(' ')).indexOf(q) >= 0;
+      }).sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')) || String(b.copy_id).localeCompare(String(a.copy_id)); })
+        .map(function (c) { var b = bk[c.book_id] || {}; return { id: c.copy_id, t: b.title || c.copy_id, s: [b.call_number || '(ยังไม่มีเลขเรียก)', c.copy_id].join(' · '), color: d.settings['color_' + b.dewey_class] || '#9E9E9E' }; });
+      total = d.copies.length;
+    }
+    pr.found = list;
+    var nsel = Object.keys(pr.sel).length;
+    $('prCount').textContent = d.hasData ? (card ? 'สมาชิก ' : 'ตัวเล่ม ') + total + (q ? ' · พบ ' + list.length : '') + (list.length > SHOW_MAX ? ' · แสดง ' + SHOW_MAX + ' รายการแรก' : '') : 'ยังไม่มีข้อมูลในเครื่อง';
+    $('prSel').textContent = 'เลือกแล้ว ' + nsel + (card ? ' คน' : ' เล่ม');
+    $('prList').innerHTML = list.length ? list.slice(0, SHOW_MAX).map(function (r) {
+      return '<li class="item"><span class="stripe" style="background:' + esc(r.color) + '"></span><label class="body pk"><input type="checkbox" data-pk="' + esc(r.id) + '"' + (pr.sel[r.id] ? ' checked' : '') + '><span><span class="t">' + esc(r.t) + '</span><span class="s">' + esc(r.s) + '</span></span></label></li>';
+    }).join('') : '<li class="empty">' + (total ? 'ไม่พบรายการที่ค้นหา' : card ? 'ยังไม่มีสมาชิก' : 'ยังไม่มีหนังสือ') + '</li>';
+
+    // ตัวอย่าง + คำเตือน
+    var items = printItems(), warn = [], sheet = printSheetDef(), err = card ? null : P.validateSheet(sheet);
+    if (!card && pr.kind === 'spine') { var nc = items.filter(function (i) { return !i.call; }).length; if (nc) warn.push(nc + ' เล่มยังไม่มีเลขเรียกหนังสือ — สติกเกอร์สันจะว่าง (ไปเพิ่มเลขหมู่ที่แท็บ “หนังสือ”)'); }
+    if (!card && pr.kind === 'book' && !err && !(sheet.w >= 55 && sheet.h >= 30)) warn.push('สติกเกอร์ขนาดเล็ก: พิมพ์ QR + รหัสตัวอักษร ไม่มีบาร์โค้ดเส้น — ใช้ได้กับเครื่องสแกน 2D หรือกล้องมือถือ (เครื่องสแกนเลเซอร์แบบเก่าจะอ่านไม่ได้)');
+    if (card && !(d.settings.school_name)) warn.push('ยังไม่ได้ตั้งชื่อโรงเรียนในหน้าตั้งค่า (Settings: school_name) — บัตรจะไม่มีชื่อโรงเรียน');
+    $('prWarn').innerHTML = warn.map(function (w) { return '<div class="offline-note">' + esc(w) + '</div>'; }).join('');
+    $('prErr').textContent = err || '';
+    var pv = $('prPreview'); pv.innerHTML = '';
+    var can = !err && items.length > 0;
+    $('prGo').disabled = !can; $('prGo').textContent = '🖨 พิมพ์' + (can ? ' (' + (items.length) + (card ? ' ใบ' : ' ดวง') + ')' : '');
+    $('prTest').disabled = !!err;
+    if (can) {
+      var pages = buildPages(items, { limit: 2 }), sc = 0.42;
+      $('prPages').textContent = 'ทั้งหมด ' + pages.totalPages + ' หน้ากระดาษ A4' + (card && pr.prefs.side === 'both' ? ' (หน้า–หลังสลับกัน: ' + pages.totalPages / 2 + ' แผ่น)' : '') + (pages.totalPages > pages.length ? ' · ตัวอย่างแสดง ' + pages.length + ' หน้าแรก' : '');
+      pv.innerHTML = pages.map(function (h, i) { return '<figure class="pvp"><div class="pvbox" style="width:' + 210 * sc + 'mm;height:' + 297 * sc + 'mm"><div style="transform:scale(' + sc + ');transform-origin:0 0;width:210mm">' + h + '</div></div><figcaption>' + (card && pr.prefs.side === 'both' ? (i % 2 ? 'ด้านหลัง' : 'ด้านหน้า') : 'หน้า ' + (i + 1)) + '</figcaption></figure>'; }).join('');
+    } else { $('prPages').textContent = err ? '' : 'เลือกรายการทางซ้ายเพื่อดูตัวอย่าง'; }
+  }
+
+  function doPrint(pages) {
+    var sheetEl = $('printSheet');
+    sheetEl.innerHTML = pages.join('');
+    var done = function () { sheetEl.innerHTML = ''; window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(function () { window.print(); }, 50);
+  }
+
+  $('prKind').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    pr.kind = b.getAttribute('data-kind'); pr.sel = {}; savePrefs(); renderPrint();
+  });
+  $('prQ').addEventListener('input', renderPrint);
+  $('prList').addEventListener('change', function (e) {
+    var k = e.target.getAttribute('data-pk'); if (!k) return;
+    if (e.target.checked) pr.sel[k] = 1; else delete pr.sel[k];
+    renderPrint();
+  });
+  $('prAll').onclick = function () { (pr.found || []).forEach(function (r) { pr.sel[r.id] = 1; }); renderPrint(); };
+  $('prNone').onclick = function () { pr.sel = {}; renderPrint(); };
+  $('prLatest').onclick = function () {
+    var n = parseInt($('prLatestN').value, 10) || 30; pr.sel = {};
+    (pr.found || []).slice(0, n).forEach(function (r) { pr.sel[r.id] = 1; }); renderPrint();
+  };
+  [].forEach.call(document.querySelectorAll('#printView [id^=pf_]'), function (el) { el.addEventListener('input', function () { savePrefs(); renderPrint(); }); el.addEventListener('change', function () { savePrefs(); renderPrint(); }); });
+  $('prTest').onclick = function () { var s = pr.kind === 'card' ? P.cardSheet(pr.prefs.gap) : printSheetDef(); doPrint(P.testPage(s, { dx: pr.prefs.dx, dy: pr.prefs.dy })); };
+  $('prGo').onclick = function () { var items = printItems(); if (items.length) doPrint(buildPages(items)); };
+  // เปิดแท็บพิมพ์พร้อมเลือกรายการไว้ให้ (เช่น เล่มที่เพิ่งนำเข้า)
+  function openPrint(kind, ids) {
+    return initPrint().then(function () {
+      pr.kind = kind; pr.sel = {}; (ids || []).forEach(function (i) { pr.sel[i] = 1; }); $('prQ').value = ''; go('print');
+    });
+  }
 
   /* ---------- งานเบื้องหลัง ---------- */
   setInterval(function () { if (sync && config) sync.tick().then(render); }, 20000);
