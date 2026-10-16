@@ -1008,7 +1008,12 @@
     if (full) {
       var dc = deweyClassOf(full);
       if (dc === null) errors.push('เลขหมู่ "' + full + '" ไม่ถูกต้อง (ตัวอย่าง 895.911 หรือ 004 หรือ ด ย น รส อ)');
-      else { row.dewey_full = full; row.dewey_class = dc; }
+      else {
+        // Excel ตัดเลข 0 นำหน้า (004 → 4, 25 → 25): เลขหมู่ดิวอี้มีอย่างน้อย 3 หลักเสมอ จึงเติม 0 คืน
+        var padded = full.replace(/^(\d{1,2})(\.\d+)?$/, function (m, a, b) { return ('00' + a).slice(-3) + (b || ''); });
+        if (padded !== full) { warnings.push('เลขหมู่ "' + full + '" เติมเป็น ' + padded + ' (Excel ตัดเลข 0 นำหน้า)'); full = padded; dc = deweyClassOf(full); }
+        row.dewey_full = full; row.dewey_class = dc;
+      }
     } else warnings.push('ไม่มีเลขหมู่ — จะไม่มีสีแถบและเลขเรียกหนังสือ');
     var ac = cleanKeep(r.author_code);
     if (!ac && row.author) ac = suggestAuthorCode(row.author);

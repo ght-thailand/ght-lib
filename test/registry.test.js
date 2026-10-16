@@ -109,3 +109,11 @@ test('นำเข้า: เกิน 1 ชุด และเครือข�
   assert.equal(r2.members_created, 35);
   assert.equal(db.t.Members.length, before + 60);
 });
+
+test('bookFromRow: เลขหมู่ที่ Excel ตัดเลข 0 นำหน้า (4 → 004, 25 → 025, 4.5 → 004.5) ถูกเติมคืนพร้อมคำเตือน', () => {
+  const g = v => R.bookFromRow({ ชื่อเรื่อง: 'x', เลขหมู่: v });
+  assert.equal(g('4').row.dewey_full, '004'); assert.equal(g('4').row.dewey_class, '000');
+  assert.equal(g('25').row.dewey_full, '025'); assert.equal(g('4.5').row.dewey_full, '004.5');
+  assert.equal(g('895.911').row.dewey_full, '895.911'); assert.equal(g('004').warnings.length, 0);
+  assert.ok(g('4').warnings.some(w => w.includes('004')));
+});
