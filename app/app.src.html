@@ -65,6 +65,9 @@
   .tag.borrow { background: var(--info-bg); color: var(--info); }
   .tag.ret { background: var(--ok-bg); color: var(--ok); }
   .tag.late { background: var(--warn-bg); color: var(--warn); }
+  button.renew { flex: none; align-self: center; margin: 6px 8px 6px 0; font: inherit; font-weight: 700; padding: 6px 12px; border-radius: 10px; border: 2px solid var(--info); background: var(--info-bg); color: var(--info); cursor: pointer; text-align: center; line-height: 1.2; }
+  button.renew small { display: block; font-weight: 400; font-size: 12px; }
+  .norenew { flex: none; align-self: center; margin-right: 10px; max-width: 40%; font-size: 12px; color: var(--muted, #777); text-align: right; }
   .empty { color: var(--muted); text-align: center; padding: 18px 0; }
 
   .who { display: flex; gap: 14px; align-items: center; }
@@ -594,6 +597,17 @@
   }
   $('done').onclick = finishSession;
 
+  /* ---------- ต่ออายุ (ปุ่มในการ์ดผู้ยืม) ---------- */
+  $('memberCard').addEventListener('click', function (e) {
+    var b = e.target.closest('button.renew');
+    if (!b || !engine) return;
+    var ops = engine.renew(b.getAttribute('data-loan'));
+    var m = engine.view().message;
+    beep(m && m.kind);
+    if (ops.length) { startTimer(); sync.enqueue(ops).then(render); }
+    render(); focusScan();
+  });
+
   /* ---------- วาดหน้าจอ ---------- */
   function render() {
     if (!engine) return;
@@ -609,6 +623,7 @@
     $('cd').classList.toggle('on', !!timer);
     $('items').innerHTML = v.items.length ? v.items.map(function (it) {
       var tag = it.kind === 'borrow' ? '<span class="tag borrow">ยืม</span> คืนภายใน ' + esc(it.due)
+        : it.kind === 'renew' ? '<span class="tag borrow">ต่ออายุ</span> คืนภายใน ' + esc(it.due)
         : it.lateDays ? '<span class="tag late">คืนช้า ' + it.lateDays + ' วัน</span>' : '<span class="tag ret">คืนแล้ว</span>';
       return '<li class="item"><span class="stripe" style="background:' + esc(it.color) + '"></span><div class="body"><div class="t">' + esc(it.title) + '</div><div class="s">' + esc(it.call) + ' · ' + tag + '</div></div></li>';
     }).join('') : '<li class="empty">ยังไม่มีรายการ</li>';
@@ -624,7 +639,9 @@
     for (var i = 0; i < m.max; i++) { var l = m.loans[i]; slots += '<span class="slot ' + (l ? (l.lateDays > 0 ? 'over' : 'used') : '') + '"></span>'; }
     var rows = m.loans.map(function (l) {
       return '<li class="item"><span class="stripe" style="background:' + esc(l.color) + '"></span><div class="body"><div class="t">' + esc(l.title) + '</div><div class="s">' +
-        (l.lateDays > 0 ? '<span class="tag late">เกินกำหนด ' + l.lateDays + ' วัน</span>' : 'คืนภายใน ' + esc(l.due)) + '</div></div></li>';
+        (l.lateDays > 0 ? '<span class="tag late">เกินกำหนด ' + l.lateDays + ' วัน</span>' : 'คืนภายใน ' + esc(l.due)) + '</div></div>' +
+        (l.canRenew ? '<button class="renew" data-loan="' + esc(l.loan_id) + '" title="เลื่อนกำหนดคืนเป็น ' + esc(l.renewDue) + '">ต่ออายุ<small>ถึง ' + esc(l.renewDue) + ' · เหลือ ' + l.renewLeft + ' ครั้ง</small></button>'
+          : l.renewWhy && l.lateDays === 0 ? '<span class="norenew">' + esc(l.renewWhy) + '</span>' : '') + '</li>';
     }).join('');
     el.innerHTML = '<h2>ผู้ยืม</h2><div class="who"><div class="avatar">' + esc(m.nick.charAt(0)) + '</div><div><div class="n">' + esc(m.name) + '</div><div class="c">' +
       esc(m.nick ? 'ชื่อเล่น ' + m.nick + ' · ' : '') + esc(m.cls) + '</div><span class="status-tag ' + (m.status === 'ปกติ' ? 'ok' : 'bad') + '">' + esc(m.status) + '</span></div></div>' +
@@ -1146,6 +1163,7 @@
   function renderSettings() {
     if (!engine) return;
     var cur = engine.getData().settings, S = GHTSettings, h = '';
+    setOpts = { codesIssued: S.codesIssued(engine.getData()) };
     $('setOff').hidden = !isOffline();
     S.GROUPS.forEach(function (g) {
       var fs = S.FIELDS.filter(function (f) { return f.group === g.id && f.key in cur; });
@@ -1163,14 +1181,22 @@
       } else {
         h += fs.map(function (f) {
           return f.type === 'bool' ? '<label class="pk" style="margin-top:12px">' + fld(f, cur[f.key]) + '<span class="t">' + esc(f.label) + '</span></label>'
-            : '<label class="f">' + esc(f.label) + fld(f, cur[f.key]) + '<small class="fe" data-e="' + f.key + '"></small></label>';
+            : '<label class="f">' + esc(f.label) + fld(f, cur[f.key]) + '<small class="fe" data-e="' + f.key + '"></small>' + lockHint(f) + '</label>';
         }).join('');
       }
     });
     $('setForm').innerHTML = h; $('setErr').textContent = ''; $('setMsg').textContent = ''; renderPin();
   }
+  var setOpts = { codesIssued: true };
+  function lockHint(f) {
+    if (!f.lockWhenIssued) return '';
+    return '<small style="display:block;color:var(--muted,#777)">' + (GHTSettings.isLocked(f, setOpts)
+      ? 'ล็อกแล้ว — มีตัวเล่มหรือสมาชิกในระบบ เปลี่ยนแล้วสติกเกอร์และบัตรที่พิมพ์ไปจะสแกนไม่ผ่าน'
+      : 'ตั้งให้ถูกก่อนเพิ่มหนังสือ/สมาชิกเล่มแรก — หลังจากนั้นจะแก้ไม่ได้') + '</small>';
+  }
   function fld(f, v) {
-    var a = ' data-k="' + f.key + '"', dis = f.locked ? ' disabled' : '';
+    var a = ' data-k="' + f.key + '"', dis = GHTSettings.isLocked(f, setOpts) ? ' disabled' : '';
+    if (f.type === 'code') return '<input type="text" maxlength="3" style="text-transform:uppercase"' + a + dis + ' value="' + esc(v) + '" autocomplete="off">';
     if (f.type === 'bool') return '<input type="checkbox"' + a + (String(v) === 'true' ? ' checked' : '') + '>';
     if (f.type === 'color') return '<input type="color"' + a + ' value="' + esc(/^#[0-9a-fA-F]{6}$/.test(v) ? v : '#9E9E9E') + '">';
     if (f.type === 'int') return '<input type="number" inputmode="numeric" min="' + f.min + '" max="' + f.max + '" step="1"' + a + ' value="' + esc(v) + '" style="width:100%;font:inherit;padding:8px;border:2px solid var(--line);border-radius:8px">';
@@ -1220,7 +1246,7 @@
   $('setSave').onclick = function () {
     var err = $('setErr'), msg = $('setMsg'), btn = $('setSave');
     if (isOffline()) { err.textContent = 'ออฟไลน์อยู่ — ต้องต่ออินเทอร์เน็ตก่อนจึงจะบันทึกได้'; return; }
-    var d = GHTSettings.diff(engine.getData().settings, readSettingsForm());
+    var d = GHTSettings.diff(engine.getData().settings, readSettingsForm(), { codesIssued: GHTSettings.codesIssued(engine.getData()) });
     [].forEach.call($('setForm').querySelectorAll('[data-e]'), function (el) { el.textContent = d.errors[el.getAttribute('data-e')] || ''; el.style.color = 'var(--bad)'; });
     var ek = Object.keys(d.errors);
     if (ek.length) { err.textContent = 'มี ' + ek.length + ' ช่องที่ค่าไม่ถูกต้อง ดูข้อความสีแดงใต้ช่อง'; return; }

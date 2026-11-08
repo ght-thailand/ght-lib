@@ -270,6 +270,8 @@ function apiRenew_(req, ctx) {
   var loan = apiFind_(ctx.db.read('Loans'), 'loan_id', loanId);
   if (!loan) throw apiError_('NOT_FOUND', 'ไม่พบรายการยืม ' + loanId);
   if (!apiIsBlank_(loan.returned_at)) throw apiError_('LOAN_CLOSED', 'รายการนี้คืนแล้ว ต่ออายุไม่ได้');
+  // คิวออฟไลน์อาจส่งซ้ำ (ส่งสำเร็จแต่คำตอบหาย) — กำหนดเดิมตรงกันแล้ว ไม่นับครั้งเพิ่ม
+  if (String(loan.due_date).slice(0, 10) === due) return { loan_id: loanId, due_date: due, renew_count: Number(loan.renew_count || 0), duplicate: true };
   var count = Number(loan.renew_count || 0) + 1;
   ctx.db.update('Loans', 'loan_id', loanId, { due_date: due, renew_count: count, status: 'ยืมอยู่' });
   apiLog_(ctx, req.handled_by, 'renew', 'Loans:' + loanId, 'ครั้งที่ ' + count + ' → ' + due);
@@ -352,6 +354,12 @@ function apiSetSetting_(req, ctx) {
   var name = apiNeed_(req, 'key_name');
   if (req.value === undefined || req.value === null) throw apiError_('BAD_REQUEST', 'ต้องระบุ value');
   if (API_PROTECTED_SETTINGS.indexOf(name) >= 0) throw apiError_('VALIDATION', name + ' เป็นค่าที่ระบบใช้เอง แก้ไม่ได้');
+  if (name === 'school_code') {
+    // บาร์โค้ดทุกใบมีรหัสโรงเรียนฝังอยู่ — เปลี่ยนหลังออกบาร์โค้ดแล้ว สติกเกอร์/บัตรเดิมจะสแกนไม่ผ่าน
+    req.value = String(req.value).trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(req.value)) throw apiError_('VALIDATION', 'รหัสโรงเรียนต้องเป็นตัวอักษร A-Z 3 ตัว');
+    if (ctx.db.read('Copies').length || ctx.db.read('Members').length) throw apiError_('VALIDATION', 'มีตัวเล่มหรือสมาชิกในระบบแล้ว เปลี่ยนรหัสโรงเรียนไม่ได้ (บาร์โค้ดที่ออกไปแล้วจะใช้ไม่ได้)');
+  }
   if (!apiFind_(ctx.db.read('Settings'), 'key', name)) {
     if (!API_CREATABLE_SETTINGS[name]) throw apiError_('NOT_FOUND', 'ไม่มีค่าตั้งค่า ' + name);
     ctx.db.append('Settings', { key: name, value: String(req.value), description: API_CREATABLE_SETTINGS[name] });

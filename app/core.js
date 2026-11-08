@@ -173,11 +173,44 @@
       var due = addDays(t, rule(settings, member, 'loan_days'));
       var loanId = newLoanId();
       var borrowedAt = bangkokIso(now());
-      loans.push({ loan_id: loanId, copy_id: id, member_id: member.member_id, borrowed_at: borrowedAt, due_date: due, returned_at: '', status: 'ยืมอยู่' });
+      loans.push({ loan_id: loanId, copy_id: id, member_id: member.member_id, borrowed_at: borrowedAt, due_date: due, returned_at: '', renew_count: 0, status: 'ยืมอยู่' });
       c.status = 'ถูกยืม';
       session.items.unshift({ kind: 'borrow', copy_id: id, due_date: due });
       say('ok', '✔', 'ยืมสำเร็จ — คืนภายใน ' + formatThaiDate(due), b.title);
       return [{ type: 'borrow', loan_id: loanId, copy_id: id, member_id: member.member_id, due_date: due, borrowed_at: borrowedAt, device: device }];
+    }
+
+    /**
+     * ตรวจว่ารายการยืมนี้ต่ออายุได้ไหม — กำหนดใหม่ = วันนี้ + จำนวนวันยืมของกลุ่ม
+     * ต่อไม่ได้เมื่อ: สมาชิกถูกระงับ, เล่มเกินกำหนดแล้ว (ต้องคืนก่อน), ต่อครบจำนวนครั้งแล้ว,
+     * หรือกำหนดใหม่ไม่ได้เลื่อนออกไป (เช่น เพิ่งยืม/เพิ่งต่อวันนี้)
+     */
+    function renewCheck(loan, member) {
+      var t = today(), max = rule(settings, member, 'renew_max'), used = Number(loan.renew_count || 0);
+      var due = addDays(t, rule(settings, member, 'loan_days'));
+      var out = { due: due, left: Math.max(0, max - used), max: max, ok: false, why: '' };
+      if (member.status !== 'ปกติ') out.why = 'สมาชิกถูกระงับสิทธิ์ยืม';
+      else if (loan.due_date < t) out.why = 'เกินกำหนดแล้ว ต้องคืนก่อน';
+      else if (max <= 0) out.why = 'กลุ่มนี้ต่ออายุไม่ได้';
+      else if (used >= max) out.why = 'ต่ออายุครบ ' + max + ' ครั้งแล้ว';
+      else if (due <= loan.due_date) out.why = 'เพิ่งยืม/เพิ่งต่ออายุ ยังไม่ต้องต่อ';
+      else out.ok = true;
+      return out;
+    }
+
+    /** ต่ออายุเล่มที่สมาชิกที่สแกนบัตรอยู่ยืมไว้ (กดปุ่มในการ์ดผู้ยืม) */
+    function renew(loanId) {
+      var member = currentMember();
+      var loan = loans.filter(function (l) { return l.loan_id === loanId; })[0];
+      if (!member || !loan || loan.member_id !== member.member_id) { say('bad', '✖', 'ต่ออายุไม่ได้', 'สแกนบัตรของผู้ยืมเล่มนี้ก่อน'); return []; }
+      var c = copies[loan.copy_id], b = c ? bookOf(c) : { title: loan.copy_id };
+      var chk = renewCheck(loan, member);
+      if (!chk.ok) { say('bad', '✖', 'ต่ออายุไม่ได้ — ' + chk.why, b.title); return []; }
+      loan.due_date = chk.due;
+      loan.renew_count = Number(loan.renew_count || 0) + 1;
+      session.items.unshift({ kind: 'renew', copy_id: loan.copy_id, due_date: chk.due });
+      say('ok', '🔁', 'ต่ออายุแล้ว — คืนภายใน ' + formatThaiDate(chk.due), b.title + (chk.left - 1 > 0 ? ' · ต่อได้อีก ' + (chk.left - 1) + ' ครั้ง' : ' · ครั้งสุดท้ายแล้ว'));
+      return [{ type: 'renew', loan_id: loanId, due_date: chk.due, device: device }];
     }
 
     /** จบรายการของคนนี้ (กด "เสร็จแล้ว" หรือครบเวลานับถอยหลัง) */
@@ -206,7 +239,9 @@
           max: max, days: rule(settings, m, 'loan_days'), fine: Number(settings.fine_per_day) || 0,
           loans: mine.map(function (l) {
             var c = copies[l.copy_id], b = c ? bookOf(c) : { title: l.copy_id, dewey_class: '' };
-            return { title: b.title, color: colorOf(b), due: formatThaiDate(l.due_date), lateDays: Math.max(0, daysBetween(l.due_date, t)) };
+            var chk = renewCheck(l, m);
+            return { loan_id: l.loan_id, title: b.title, color: colorOf(b), due: formatThaiDate(l.due_date), lateDays: Math.max(0, daysBetween(l.due_date, t)),
+              canRenew: chk.ok, renewLeft: chk.left, renewDue: formatThaiDate(chk.due), renewWhy: chk.why };
           })
         };
       }
@@ -222,7 +257,7 @@
       return { settings: settings, books: vals(books), copies: vals(copies), members: vals(members), hasData: hasData };
     }
 
-    return { setData: setData, getData: getData, scan: scan, finishSession: finishSession, hasActiveSession: hasActiveSession, view: view };
+    return { setData: setData, getData: getData, scan: scan, renew: renew, finishSession: finishSession, hasActiveSession: hasActiveSession, view: view };
   }
 
   /* ---------- ที่เก็บชั่วคราวสำหรับเทสต์ (ของจริงคือ IndexedDB ใน app.html) ---------- */
@@ -270,6 +305,7 @@
     function toRequest(op) {
       if (op.type === 'borrow') return { action: 'borrow', loan_id: op.loan_id, copy_id: op.copy_id, member_id: op.member_id, due_date: op.due_date, borrowed_at: op.borrowed_at, device: op.device };
       if (op.type === 'return') return { action: 'return', copy_id: op.copy_id, returned_at: op.returned_at, fine: op.fine || 0, device: op.device };
+      if (op.type === 'renew') return { action: 'renew', loan_id: op.loan_id, due_date: op.due_date, device: op.device };
       throw new Error('ไม่รู้จักชนิดรายการ: ' + op.type);
     }
 

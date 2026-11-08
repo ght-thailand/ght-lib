@@ -36,10 +36,25 @@ test('ค่าที่ไม่ถูกต้องถูกปฏิเส�
   assert.deepEqual(d.changes, []);
 });
 
-test('ล้างลิงก์โลโก้และที่อยู่ได้ (ว่างได้) แต่รหัสโรงเรียนแก้ไม่ได้', () => {
+test('ล้างลิงก์โลโก้และที่อยู่ได้ (ว่างได้) แต่รหัสโรงเรียนแก้ไม่ได้เมื่อออกบาร์โค้ดแล้ว (หรือไม่ระบุ)', () => {
   const c = current(); c.school_logo_url = 'https://example.org/a.png'; c.school_address = 'x';
   const f = formOf(c); f.school_logo_url = ''; f.school_address = ''; f.school_code = 'ZZZ';
-  const d = S.diff(c, f);
-  assert.deepEqual(d.errors, {});
-  assert.deepEqual(d.changes.map(x => x.key).sort(), ['school_address', 'school_logo_url']);
+  for (const opts of [undefined, { codesIssued: true }]) {
+    const d = S.diff(c, f, opts);
+    assert.deepEqual(d.errors, {});
+    assert.deepEqual(d.changes.map(x => x.key).sort(), ['school_address', 'school_logo_url']);
+  }
+});
+
+test('รหัสโรงเรียน: ยังไม่มีบาร์โค้ด แก้ได้ เป็นตัวพิมพ์ใหญ่ และต้องเป็น A-Z 3 ตัว', () => {
+  const c = current(), f = formOf(c), open = { codesIssued: false };
+  f.school_code = ' abc ';
+  assert.deepEqual(S.diff(c, f, open).changes, [{ key: 'school_code', value: 'ABC' }]);
+  for (const bad of ['AB', 'ABCD', 'A1C', 'กขค', '']) {
+    f.school_code = bad;
+    assert.ok(S.diff(c, f, open).errors.school_code, bad);
+  }
+  assert.equal(S.codesIssued({ copies: [], members: [] }), false);
+  assert.equal(S.codesIssued({ copies: [{}], members: [] }), true);
+  assert.equal(S.codesIssued({ copies: [], members: [{}] }), true);
 });

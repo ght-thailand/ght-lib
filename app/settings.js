@@ -15,7 +15,8 @@
     { key: 'school_address', group: 'school', label: 'ที่อยู่โรงเรียน', type: 'text', max: 200, optional: true },
     { key: 'school_logo_url', group: 'school', label: 'ลิงก์โลโก้ (https://… ใช้บนบัตรสมาชิก)', type: 'url', optional: true },
     { key: 'academic_year', group: 'school', label: 'ปีการศึกษา (พ.ศ.)', type: 'int', min: 2500, max: 2700 },
-    { key: 'school_code', group: 'school', label: 'รหัสโรงเรียน (ใช้ในบาร์โค้ด — แก้ไม่ได้ เพราะจะทำให้สติกเกอร์และบัตรที่พิมพ์แล้วใช้ไม่ได้)', type: 'text', locked: true }
+    // แก้ได้เฉพาะก่อนออกบาร์โค้ดใบแรก (ยังไม่มีตัวเล่ม/สมาชิกเลย) — หลังจากนั้นสติกเกอร์/บัตรที่ออกแล้วจะสแกนไม่ผ่าน
+    { key: 'school_code', group: 'school', label: 'รหัสโรงเรียน 3 ตัวอักษร A-Z (ขึ้นต้นบาร์โค้ดทุกใบ)', type: 'code', lockWhenIssued: true }
   ];
   [['kindergarten', 'อนุบาล'], ['p1_3', 'ป.1-3'], ['p4_6', 'ป.4-6'], ['staff', 'ครูและบุคลากร']].forEach(function (g) {
     F.push({ key: 'loan_max_items_' + g[0], group: 'loan', label: g[1] + ': ยืมได้สูงสุด (เล่ม)', type: 'int', min: 0, max: 50, row: g[0], rowLabel: g[1] });
@@ -45,19 +46,25 @@
       return { ok: true, value: String(n) };
     }
     if (f.type === 'color') return /^#[0-9a-fA-F]{6}$/.test(s) ? { ok: true, value: s.toUpperCase() } : { ok: false, message: 'สีต้องอยู่ในรูป #RRGGBB' };
+    if (f.type === 'code') return /^[A-Za-z]{3}$/.test(s) ? { ok: true, value: s.toUpperCase() } : { ok: false, message: 'ต้องเป็นตัวอักษรภาษาอังกฤษ A-Z 3 ตัว' };
     if (f.type === 'url') return /^https:\/\/[^\s"'<>]+$/.test(s) ? { ok: true, value: s } : { ok: false, message: 'ลิงก์ต้องขึ้นต้นด้วย https:// และไม่มีช่องว่าง' };
     if (f.max && s.length > f.max) return { ok: false, message: 'ยาวเกิน ' + f.max + ' ตัวอักษร' };
     return { ok: true, value: s };
   }
 
+  /** ออกบาร์โค้ดไปแล้วหรือยัง (มีตัวเล่มหรือสมาชิกอย่างน้อยหนึ่งรายการ) — data = engine.getData() */
+  function codesIssued(data) { return !!((data.copies && data.copies.length) || (data.members && data.members.length)); }
+  function isLocked(f, opts) { return !!f.locked || (!!f.lockWhenIssued && !(opts && opts.codesIssued === false)); }
+
   /**
    * เทียบค่าที่กรอก (form: key → ข้อความ) กับค่าปัจจุบัน (current: key → ข้อความ)
+   * opts.codesIssued: false = ยังไม่มีบาร์โค้ด แก้รหัสโรงเรียนได้ (ไม่ระบุ = ถือว่าออกแล้ว ล็อกไว้ก่อน)
    * คืน { changes: [{key,value}], errors: {key: message} } — ข้ามช่องที่ล็อก และช่องที่ Sheet ไม่มี (ไม่มีให้แก้)
    */
-  function diff(current, form) {
+  function diff(current, form, opts) {
     var changes = [], errors = {};
     F.forEach(function (f) {
-      if (f.locked || !(f.key in form) || !(f.key in current)) return;
+      if (isLocked(f, opts) || !(f.key in form) || !(f.key in current)) return;
       var r = check(f, form[f.key]);
       if (!r.ok) { errors[f.key] = r.message; return; }
       var cur = f.type === 'color' ? String(current[f.key] || '').toUpperCase() : f.type === 'bool' ? (String(current[f.key]) === 'true' ? 'true' : 'false') : String(current[f.key] === undefined ? '' : current[f.key]);
@@ -66,5 +73,5 @@
     return { changes: changes, errors: errors };
   }
 
-  return { GROUPS: GROUPS, FIELDS: F, check: check, diff: diff };
+  return { GROUPS: GROUPS, FIELDS: F, check: check, diff: diff, codesIssued: codesIssued, isLocked: isLocked };
 });

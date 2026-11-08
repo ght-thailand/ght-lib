@@ -130,6 +130,58 @@ test('เกินกำหนด: ระงับยืมเล่มใหม
   assert.equal(engine.view().message.kind, 'ok', 'คืนเล่มเกินกำหนดแล้ว ยืมต่อได้');
 });
 
+test('ต่ออายุ: เลื่อนกำหนดเป็นวันนี้+วันยืม, ตามจำนวนครั้งของกลุ่ม, ส่งถึงหลังบ้าน', async () => {
+  const { db, engine, sync, scan } = rig();
+  await sync.pull();
+  const m = student(db, 'ป.4'), c = freeCopy(db);              // ป.4–6: 14 วัน ต่อได้ 1 ครั้ง
+  await scan(m.member_id); await scan(c.copy_id);
+  engine.finishSession();
+  const mine = () => engine.view().member.loans.find(l => db.t.Loans.some(x => x.loan_id === l.loan_id && x.copy_id === c.copy_id));
+
+  await scan(m.member_id);
+  assert.equal(mine().canRenew, false, 'เพิ่งยืมวันนี้ ต่อแล้วกำหนดไม่เลื่อน');
+  assert.match(mine().renewWhy, /ยังไม่ต้องต่อ/);
+  assert.deepEqual(engine.renew(mine().loan_id), []);
+  engine.finishSession();
+
+  try {
+    clock = new Date(NOW.getTime() + 5 * 86400000);              // 5 วันต่อมา
+    await scan(m.member_id);
+    assert.equal(mine().canRenew, true); assert.equal(mine().renewLeft, 1);
+    const loanId = mine().loan_id;
+    await sync.enqueue(engine.renew(loanId));
+    assert.equal(engine.view().message.kind, 'ok');
+    assert.equal(engine.view().items[0].kind, 'renew');
+    const row = db.t.Loans.find(l => l.loan_id === loanId);
+    assert.equal(String(row.due_date).slice(0, 10), '2026-10-21', '7 ต.ค. + 14 วัน');
+    assert.equal(Number(row.renew_count), 1);
+    assert.equal(mine().canRenew, false); assert.match(mine().renewWhy, /ครบ 1 ครั้ง/);
+
+    // คำตอบหายแล้วคิวส่งซ้ำ → ไม่นับครั้งเพิ่ม
+    await sync.enqueue([{ type: 'renew', loan_id: loanId, due_date: '2026-10-21', device: 'dev1' }]);
+    assert.equal(Number(db.t.Loans.find(l => l.loan_id === loanId).renew_count), 1);
+    assert.equal(sync.status().failed.length, 0);
+  } finally { clock = NOW; }
+});
+
+test('ต่ออายุไม่ได้: เล่มเกินกำหนด, ไม่ใช่ผู้ยืม, ยังไม่สแกนบัตร', async () => {
+  const { db, engine, sync, scan } = rig();
+  await sync.pull();
+  const late = db.t.Loans.find(l => l.returned_at === '' && String(l.due_date).slice(0, 10) === '2026-10-06');
+  assert.equal(db.t.Members.find(m => m.member_id === late.member_id).status, 'ปกติ');
+  try {
+    clock = new Date('2026-10-10T03:00:00Z');                    // เลยกำหนด 6 ต.ค. มาแล้ว
+    assert.deepEqual(engine.renew(late.loan_id), [], 'ยังไม่สแกนบัตร');
+    await scan(late.member_id);
+    const v = engine.view().member.loans.find(l => l.loan_id === late.loan_id);
+    assert.equal(v.canRenew, false); assert.match(v.renewWhy, /เกินกำหนด/);
+    assert.deepEqual(engine.renew(late.loan_id), []);
+    const other = db.t.Loans.find(l => l.returned_at === '' && l.member_id !== late.member_id);
+    assert.deepEqual(engine.renew(other.loan_id), [], 'เล่มของคนอื่น');
+    assert.equal(engine.view().message.kind, 'bad');
+  } finally { clock = NOW; }
+});
+
 test('ออฟไลน์: ยืม/คืนเก็บในคิว ต่อเน็ตแล้วส่งครบตามลำดับ ไม่ซ้ำ', async () => {
   const { db, net, sync, scan, engine } = rig();
   await sync.pull();

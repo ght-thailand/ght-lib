@@ -141,6 +141,9 @@ test('renew: เพิ่มจำนวนครั้งและเลื่�
   const d = ok(call(db, { action: 'renew', loan_id: loan.loan_id, due_date: '2026-10-30' }));
   assert.equal(d.renew_count, 1);
   assert.equal(db.t.Loans.find(l => l.loan_id === loan.loan_id).due_date, '2026-10-30');
+  const again = ok(call(db, { action: 'renew', loan_id: loan.loan_id, due_date: '2026-10-30' }));
+  assert.equal(again.duplicate, true, 'ส่งซ้ำด้วยกำหนดเดิม = ไม่นับครั้งเพิ่ม');
+  assert.equal(Number(db.t.Loans.find(l => l.loan_id === loan.loan_id).renew_count), 1);
   const closed = db.t.Loans.find(l => l.returned_at !== '');
   fail(call(db, { action: 'renew', loan_id: closed.loan_id, due_date: '2026-10-30' }), 'LOAN_CLOSED');
   fail(call(db, { action: 'renew', loan_id: 'L99999', due_date: '2026-10-30' }), 'NOT_FOUND');
@@ -216,6 +219,22 @@ test('setSetting: แก้ค่าได้ แต่ค่าที่ระ�
   ok(call(db, { action: 'setSetting', key_name: 'admin_pin_hash', value: '' }));
   assert.equal(db.t.Settings.filter(s => s.key === 'admin_pin_hash').length, 1);
   assert.equal(db.t.Settings.find(s => s.key === 'admin_pin_hash').value, '');
+});
+
+test('setSetting school_code: แก้ได้เฉพาะตอนยังไม่มีตัวเล่ม/สมาชิก และต้องเป็น A-Z 3 ตัว', () => {
+  const db = memoryDb();
+  const code = () => db.t.Settings.find(s => s.key === 'school_code').value;
+  fail(call(db, { action: 'setSetting', key_name: 'school_code', value: 'ABC' }), 'VALIDATION'); // ข้อมูลตัวอย่างมีบาร์โค้ดแล้ว
+  assert.equal(code(), 'PRS');
+  db.t.Copies.length = 0;
+  fail(call(db, { action: 'setSetting', key_name: 'school_code', value: 'ABC' }), 'VALIDATION'); // ยังมีสมาชิก
+  db.t.Members.length = 0;
+  for (const v of ['AB', 'ABCD', 'A1C', 'กขค']) fail(call(db, { action: 'setSetting', key_name: 'school_code', value: v }), 'VALIDATION');
+  assert.equal(ok(call(db, { action: 'setSetting', key_name: 'school_code', value: ' abc ' })).value, 'ABC');
+  assert.equal(code(), 'ABC');
+  const m = ok(call(db, { action: 'upsert', table: 'Members', row: { first_name: 'ทดสอบ', last_name: 'ระบบ', member_type: 'นักเรียน', class_level: 'ป.4' } }));
+  assert.match(m.id, /^MABC/);
+  fail(call(db, { action: 'setSetting', key_name: 'school_code', value: 'XYZ' }), 'VALIDATION');
 });
 
 test('ข้อผิดพลาดที่ไม่คาดคิดในอะแดปเตอร์ กลายเป็น INTERNAL ไม่ทำให้ตอบไม่ได้', () => {

@@ -45,7 +45,7 @@ const out = await res.json();   // { ok, api_version, data | error }
 | `sync` | – | `settings`, `books`, `copies`, `members`, `loans` (เฉพาะที่ยังไม่คืน) |
 | `borrow` | `copy_id`, `member_id`, `due_date`; ไม่บังคับ `loan_id`, `borrowed_at`, `handled_by`, `device` | `{ loan, duplicate }` |
 | `return` | `copy_id`; ไม่บังคับ `returned_at`, `fine`, `handled_by`, `device` | `{ loan, late_days, already_returned }` |
-| `renew` | `loan_id`, `due_date` | `{ loan_id, due_date, renew_count }` |
+| `renew` | `loan_id`, `due_date` | `{ loan_id, due_date, renew_count }` — ส่งซ้ำด้วย `due_date` เท่าเดิมได้ผลเดิม + `duplicate: true` ไม่นับครั้งเพิ่ม |
 | `upsert` | `table` (Books/Copies/Members), `row` | `{ id, created }` |
 | `upsertMany` | `items`: `[{table, row}]` ไม่เกิน 30 รายการ | `{ results: [{ok, id, created}|{ok:false, code, message}] }` |
 | `setSetting` | `key_name`, `value` | – |
@@ -57,7 +57,7 @@ const out = await res.json();   // { ok, api_version, data | error }
 - `upsert`: ไม่ส่งรหัส = สร้างใหม่และออกรหัสให้ (`BKnnnnn` หรือบาร์โค้ดตามชนิด+รหัสโรงเรียน+ปี) ส่งรหัสที่มีอยู่ = แก้เฉพาะฟิลด์ที่ส่ง ส่งรหัสใหม่เอง (เช่นนำเข้าข้อมูลเดิม) ต้องถูก check digit และตรงรหัสโรงเรียน
   ห้ามตั้งสถานะ "ถูกยืม" ด้วยมือ และเปลี่ยนสถานะเล่มที่กำลังถูกยืมไม่ได้ ส่วน Loans / Activity_Log เขียนผ่านตรง ๆ ไม่ได้
 - `upsertMany`: กติกาเดียวกับ `upsert` ต่อรายการ แต่**ไม่ใช่ transaction** — รายการที่ผิดไม่ทำให้รายการอื่นล้ม ดูผลทีละรายการใน `results` (ลำดับตรงกับ `items`) ใช้ตอนนำเข้าข้อมูลจำนวนมาก
-- `setSetting`: แก้ `schema_version`, `api_version`, `sample_data` ไม่ได้
+- `setSetting`: แก้ `schema_version`, `api_version`, `sample_data` ไม่ได้; `school_code` ต้องเป็น A-Z 3 ตัว (แปลงเป็นตัวพิมพ์ใหญ่ให้) และแก้ได้เฉพาะตอน Copies และ Members ยังว่าง — ไม่งั้นตอบ `VALIDATION`
 
 ## รหัสข้อผิดพลาด
 
@@ -92,5 +92,5 @@ Deployment ไม่ถูกคัดลอกไปกับสำเนา �
 
 ## ที่ยังไม่ทำ
 
-- สิทธิ์ตามบทบาท (PIN ครู/ยุวบรรณารักษ์) — ตอนนี้มีรหัสเชื่อมต่อรหัสเดียวต่อโรงเรียน
+- สิทธิ์ตามบทบาท — ตอนนี้มีรหัสเชื่อมต่อรหัสเดียวต่อโรงเรียน (PIN ผู้ดูแลกันได้เฉพาะในหน้าเว็บ ดู docs/03-app.md)
 - พฤติกรรมของ LockService ใน Apps Script จริงยังไม่ได้ทดสอบ (เทสต์ในเครื่องใช้ฐานข้อมูลจำลอง)

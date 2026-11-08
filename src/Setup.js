@@ -32,13 +32,43 @@ function installFirstTime() {
   var withSample = ui.alert('ข้อมูลตัวอย่าง',
     'ต้องการใส่ข้อมูลตัวอย่าง (หนังสือ ~50 เล่ม สมาชิก 12 คน) เพื่อลองใช้ก่อนหรือไม่?\n(ล้างออกได้ภายหลังจากเมนู ห้องสมุด)', ui.ButtonSet.YES_NO) === ui.Button.YES;
 
+  // ข้อมูลตัวอย่างใช้รหัส PRS ในบาร์โค้ด — ถ้าใส่ตัวอย่าง ค่อยตั้งรหัสจริงตอนล้างตัวอย่าง
+  var school = null;
+  if (!withSample) {
+    school = askSchool_(ui);
+    if (!school) { ui.alert('ยกเลิกการติดตั้ง', 'ยังไม่ได้เปลี่ยนอะไรในไฟล์ เริ่มใหม่ได้จากเมนู ห้องสมุด', ui.ButtonSet.OK); return; }
+  }
+
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   setupTabs_(ss);
   writeSettings_(ss, withSample);
   if (withSample) writeSampleData_(ss);
+  if (school) { setSetting_(ss, 'school_name', school.name); setSetting_(ss, 'school_code', school.code); }
 
   props.setProperty('INSTALLED_AT', new Date().toISOString());
-  ui.alert('ติดตั้งเสร็จแล้ว', 'สร้างครบ ' + TABLE_ORDER.length + ' แท็บ' + (withSample ? ' พร้อมข้อมูลตัวอย่าง' : ''), ui.ButtonSet.OK);
+  ui.alert('ติดตั้งเสร็จแล้ว', 'สร้างครบ ' + TABLE_ORDER.length + ' แท็บ' +
+    (withSample ? ' พร้อมข้อมูลตัวอย่าง\nเมื่อลองเสร็จ ให้ "ล้างข้อมูลตัวอย่าง" แล้วระบบจะถามรหัสโรงเรียนจริง' : '\nรหัสโรงเรียน ' + school.code), ui.ButtonSet.OK);
+}
+
+/** ถามชื่อและรหัสโรงเรียน 3 ตัวอักษร — คืน {name, code} หรือ null ถ้ากดยกเลิก */
+function askSchool_(ui) {
+  var r = ui.prompt('ชื่อโรงเรียน', 'พิมพ์ชื่อโรงเรียน (ใช้บนบัตรสมาชิก แก้ภายหลังได้)', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return null;
+  var name = r.getResponseText().trim();
+  var code = askSchoolCode_(ui);
+  return code ? { name: name || 'โรงเรียน', code: code } : null;
+}
+
+/** ถามรหัสโรงเรียนจนกว่าจะถูกรูปแบบ — คืนรหัสตัวพิมพ์ใหญ่ หรือ null ถ้ากดยกเลิก */
+function askSchoolCode_(ui) {
+  var msg = 'ตัวอักษรภาษาอังกฤษ 3 ตัว เช่น PRS — ขึ้นต้นบาร์โค้ดหนังสือและบัตรทุกใบ\nแก้ได้จนกว่าจะเพิ่มหนังสือหรือสมาชิกคนแรก หลังจากนั้นแก้ไม่ได้';
+  while (true) {
+    var r = ui.prompt('รหัสโรงเรียน', msg, ui.ButtonSet.OK_CANCEL);
+    if (r.getSelectedButton() !== ui.Button.OK) return null;
+    var code = r.getResponseText().trim().toUpperCase();
+    if (/^[A-Z]{3}$/.test(code)) return code;
+    msg = '"' + code + '" ใช้ไม่ได้ — ต้องเป็นตัวอักษร A-Z 3 ตัวพอดี เช่น PRS';
+  }
 }
 
 function clearSampleData() {
@@ -56,7 +86,10 @@ function clearSampleData() {
     if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   });
   setSetting_(ss, 'sample_data', 'false');
-  ui.alert('ล้างข้อมูลตัวอย่างเรียบร้อย');
+  var code = askSchoolCode_(ui); // ยังไม่มีบาร์โค้ดในระบบ — จังหวะสุดท้ายที่ตั้งรหัสจริงได้ง่าย
+  if (code) setSetting_(ss, 'school_code', code);
+  ui.alert('ล้างข้อมูลตัวอย่างเรียบร้อย', 'รหัสโรงเรียน: ' + getSetting_(ss, 'school_code') +
+    '\nแก้ได้ในหน้าตั้งค่าของแอป จนกว่าจะเพิ่มหนังสือหรือสมาชิกคนแรก', ui.ButtonSet.OK);
 }
 
 // ---- ภายใน ----
