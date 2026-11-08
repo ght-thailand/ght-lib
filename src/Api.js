@@ -159,6 +159,7 @@ function apiCheckExplicitId_(table, id, settings) {
 var API_ACTIONS_ = {
   ping: { open: true, run: apiPing_ },
   sync: { run: apiSync_ },
+  history: { run: apiHistory_ },
   borrow: { write: true, run: apiBorrow_ },
   'return': { write: true, run: apiReturn_ },
   renew: { write: true, run: apiRenew_ },
@@ -190,6 +191,28 @@ function apiSync_(req, ctx) {
     members: ctx.db.read('Members'),
     loans: loans
   };
+}
+
+/**
+ * ประวัติยืม-คืนสำหรับหน้ารายงาน — พารามิเตอร์: from, to (YYYY-MM-DD รวมปลายทั้งสองข้าง)
+ * คืนทุกรายการที่ยืมในช่วงนั้น (ทั้งคืนแล้วและยังไม่คืน) สถานะเกินกำหนดคำนวณตอนอ่านเหมือน sync
+ * การนับ/สรุปทำที่หน้าเว็บ หลังบ้านแค่กรองแถว
+ */
+function apiHistory_(req, ctx) {
+  var from = apiNeed_(req, 'from'), to = apiNeed_(req, 'to');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw apiError_('VALIDATION', 'from และ to ต้องเป็น YYYY-MM-DD');
+  if (from > to) throw apiError_('VALIDATION', 'from ต้องไม่หลัง to');
+  var today = apiToday_(ctx.now);
+  var loans = ctx.db.read('Loans').filter(function (l) {
+    var d = String(l.borrowed_at).slice(0, 10);
+    return d >= from && d <= to;
+  }).map(function (l) {
+    var out = {};
+    Object.keys(l).forEach(function (k) { out[k] = l[k]; });
+    if (apiIsBlank_(l.returned_at) && l.status !== 'สูญหาย' && String(l.due_date).slice(0, 10) < today) out.status = 'เกินกำหนด';
+    return out;
+  });
+  return { from: from, to: to, server_time: apiIso_(ctx.now), loans: loans };
 }
 
 /**

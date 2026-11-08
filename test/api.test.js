@@ -57,6 +57,22 @@ test('sync: ครบทุกอย่างที่หน้ายืม-ค�
   assert.equal(db.t.Loans.filter(l => l.status === 'เกินกำหนด').length, seed.Loans.filter(l => l.status === 'เกินกำหนด').length, 'sync ต้องไม่เขียนกลับ');
 });
 
+test('history: รายการที่ยืมในช่วงวันที่ (ทั้งคืนแล้วและค้าง) สถานะเกินกำหนดคำนวณตอนอ่าน', () => {
+  const db = memoryDb();
+  const all = ok(call(db, { action: 'history', from: '2000-01-01', to: '2099-12-31' }));
+  assert.equal(all.loans.length, db.t.Loans.length);
+  assert.ok(all.loans.some(l => l.returned_at !== '') && all.loans.some(l => l.returned_at === ''));
+  assert.ok(all.loans.some(l => l.status === 'เกินกำหนด'));
+  const day = String(db.t.Loans[0].borrowed_at).slice(0, 10);
+  const one = ok(call(db, { action: 'history', from: day, to: day }));
+  assert.ok(one.loans.length > 0 && one.loans.every(l => String(l.borrowed_at).slice(0, 10) === day));
+  assert.equal(ok(call(db, { action: 'history', from: '1990-01-01', to: '1990-12-31' })).loans.length, 0);
+  fail(call(db, { action: 'history', from: '2026-10-02', to: '2026-10-01' }), 'VALIDATION');
+  fail(call(db, { action: 'history', from: '1/10/2026', to: '2026-10-01' }), 'VALIDATION');
+  fail(call(db, { action: 'history', from: '2026-10-01' }), 'BAD_REQUEST');
+  assert.deepEqual(db.t.Loans.map(l => l.status).sort(), seed.Loans.map(l => l.status).sort(), 'history ต้องไม่เขียนกลับ');
+});
+
 test('borrow: สร้างรายการ เปลี่ยนสถานะเล่ม และเขียน log', () => {
   const db = memoryDb();
   const c = readyCopy(db), m = member(db);

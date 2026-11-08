@@ -43,6 +43,7 @@ const out = await res.json();   // { ok, api_version, data | error }
 |---|---|---|
 | `ping` | – | `api_version`, `schema_version`, `server_time` (ไม่ต้องมี key) |
 | `sync` | – | `settings`, `books`, `copies`, `members`, `loans` (เฉพาะที่ยังไม่คืน) |
+| `history` | `from`, `to` (YYYY-MM-DD รวมปลายทั้งสองข้าง) | `{ from, to, server_time, loans }` — ทุกรายการที่**ยืม**ในช่วงนั้น ทั้งคืนแล้วและยังไม่คืน (สถานะเกินกำหนดคำนวณตอนอ่าน) ใช้ทำรายงาน การนับทำที่หน้าเว็บ |
 | `borrow` | `copy_id`, `member_id`, `due_date`; ไม่บังคับ `loan_id`, `borrowed_at`, `handled_by`, `device` | `{ loan, duplicate }` |
 | `return` | `copy_id`; ไม่บังคับ `returned_at`, `fine`, `handled_by`, `device` | `{ loan, late_days, already_returned }` |
 | `renew` | `loan_id`, `due_date` | `{ loan_id, due_date, renew_count }` — ส่งซ้ำด้วย `due_date` เท่าเดิมได้ผลเดิม + `duplicate: true` ไม่นับครั้งเพิ่ม |

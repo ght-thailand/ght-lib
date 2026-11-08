@@ -254,7 +254,7 @@
 
     function getData() {
       function vals(o) { return Object.keys(o).map(function (k) { return o[k]; }); }
-      return { settings: settings, books: vals(books), copies: vals(copies), members: vals(members), hasData: hasData };
+      return { settings: settings, books: vals(books), copies: vals(copies), members: vals(members), loans: loans.map(function (l) { return Object.assign({}, l); }), hasData: hasData };
     }
 
     return { setData: setData, getData: getData, scan: scan, renew: renew, finishSession: finishSession, hasActiveSession: hasActiveSession, view: view };

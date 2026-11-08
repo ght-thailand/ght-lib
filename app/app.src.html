@@ -24,6 +24,7 @@
   .pill.wait { color: var(--muted); background: #e9edf1; }
   main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; padding: 16px 20px; max-width: 1200px; margin: 0 auto; }
   @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); padding: 12px; } }
+  main[hidden] { display: none; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
   .card h2 { margin: 0 0 10px; font-size: 17px; color: var(--muted); font-weight: 600; }
 
@@ -95,7 +96,8 @@
   .cam-msg { margin-top: 8px; min-height: 1.5em; font-weight: 700; }
   .setup { max-width: 560px; margin: 24px auto; }
 
-  nav#nav { display: flex; gap: 6px; }
+  nav#nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  @media (max-width: 560px) { nav#nav button { padding: 6px 12px; font-size: 15px; } }
   nav#nav[hidden] { display: none; }
   nav#nav button { font: inherit; font-size: 16px; border: 0; border-radius: 999px; padding: 6px 16px; cursor: pointer; background: rgba(255,255,255,.18); color: #fff; }
   nav#nav button.on { background: #fff; color: var(--brand); font-weight: 700; }
@@ -149,6 +151,22 @@
   table.tbl td { padding: 4px 6px; }
   small.fe { display: block; min-height: 1em; font-size: 13px; }
   .pvbox { overflow: hidden; border: 1px solid var(--line); background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  label.rdate { margin: 0; } label.rdate input { padding: 8px 10px; font-size: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 8px 0 4px; }
+  .kpi { background: #f4f6f8; border-radius: 10px; padding: 8px 12px; }
+  .kpi b { display: block; font-size: 26px; line-height: 1.2; }
+  .kpi span { color: var(--muted); font-size: 14px; }
+  .kpi.bad b { color: var(--bad); }
+  .rep h3 { display: flex; align-items: center; gap: 8px; margin: 22px 0 6px; font-size: 18px; }
+  .rep h3 .mini { margin-left: auto; }
+  .rep table.tbl td.n, .rep table.tbl th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .rep table.tbl tr + tr td { border-top: 1px solid var(--line); }
+  .rep .bar { display: inline-block; height: 12px; border-radius: 3px; background: var(--brand); vertical-align: middle; min-width: 2px; }
+  .rep .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  .rep .cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; }
+  @media (max-width: 760px) { .rep .cols2 { grid-template-columns: minmax(0, 1fr); } }
+  .rep .ph { display: none; }
+  .rep .tw { overflow-x: auto; }
   #printSheet { display: none; }
   @media print {
     @page { size: A4 portrait; margin: 0; }
@@ -156,6 +174,14 @@
     body > *:not(#printSheet) { display: none !important; }
     #printSheet { display: block !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     #printSheet .pg:last-child { break-after: auto !important; page-break-after: auto !important; }
+    @page report { size: A4 portrait; margin: 12mm; }
+    #printSheet .rep { page: report; font-size: 13px; color: #000; }
+    #printSheet .rep .ph { display: block; margin-bottom: 6px; }
+    #printSheet .rep .mini { display: none; }
+    #printSheet .rep .tw { overflow: visible; }
+    #printSheet .rep h3 { break-after: avoid; margin-top: 14px; }
+    #printSheet .rep tr { break-inside: avoid; }
+    #printSheet .rep .cols2 { grid-template-columns: 1fr 1fr; }
   }
 </style>
 </head>
@@ -167,6 +193,7 @@
     <button data-tab="books">หนังสือ</button>
     <button data-tab="members">สมาชิก</button>
     <button data-tab="print">พิมพ์</button>
+    <button data-tab="reports">รายงาน</button>
     <button data-tab="settings">ตั้งค่า</button>
   </nav>
   <button class="pill wait" id="net">● กำลังเชื่อมต่อ…</button>
@@ -310,6 +337,20 @@
     </div>
   </div>
 </section>
+<section class="reg" id="reportsView" hidden>
+  <div class="card">
+    <div class="seg" id="repPreset"></div>
+    <div class="toolbar">
+      <label class="f rdate">ตั้งแต่<input type="date" id="repFrom"></label>
+      <label class="f rdate">ถึง<input type="date" id="repTo"></label>
+      <button class="btn small" id="repLoad">แสดงรายงาน</button>
+      <button class="btn small alt" id="repPrint">🖨 พิมพ์</button>
+      <span class="hint" id="repMsg"></span>
+    </div>
+    <div class="offline-note" id="repNote" hidden></div>
+    <div id="repOut"></div>
+  </div>
+</section>
 <section class="reg" id="pinView" hidden>
   <div class="card">
     <h2>PIN ผู้ดูแล</h2>
@@ -439,6 +480,7 @@
 /*__PRINT__*/
 /*__SETTINGS__*/
 /*__PIN__*/
+/*__REPORTS__*/
 </script>
 <script>
 (function () {
@@ -497,14 +539,14 @@
   }
 
   function showSetup() {
-    ['mainView', 'booksView', 'membersView', 'printView', 'settingsView', 'pinView', 'nav'].forEach(function (id) { $(id).hidden = true; }); $('setupView').hidden = false;
+    ['mainView', 'booksView', 'membersView', 'printView', 'reportsView', 'settingsView', 'pinView', 'nav'].forEach(function (id) { $(id).hidden = true; }); $('setupView').hidden = false;
     $('cfgUrl').value = config ? config.url : ''; $('cfgKey').value = config ? config.key : '';
     $('cfgCancel').hidden = !config;
     $('net').hidden = true;
   }
   var tab = 'loan';
   function showMain() { $('setupView').hidden = true; $('net').hidden = false; $('nav').hidden = false; go(tab); }
-  var PROTECTED = ['books', 'members', 'print', 'settings'], IDLE_MS = 10 * 60 * 1000, pinUnlocked = false, lastActive = Date.now(), pinLimit = GHTPin.limiter(), pinThen = null;
+  var PROTECTED = ['books', 'members', 'print', 'reports', 'settings'], IDLE_MS = 10 * 60 * 1000, pinUnlocked = false, lastActive = Date.now(), pinLimit = GHTPin.limiter(), pinThen = null;
   function pinRecord() { return engine ? engine.getData().settings.admin_pin_hash : ''; }
   function pinNeeded() { return GHTPin.isSet(pinRecord()) && !pinUnlocked; }
   ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { lastActive = Date.now(); }, true); });
@@ -532,10 +574,11 @@
   function go(t) {
     if (PROTECTED.indexOf(t) >= 0 && pinNeeded()) { askPin(function () { go(t); }); return; }
     tab = t;
-    $('mainView').hidden = t !== 'loan'; $('booksView').hidden = t !== 'books'; $('membersView').hidden = t !== 'members'; $('printView').hidden = t !== 'print'; $('settingsView').hidden = t !== 'settings'; $('pinView').hidden = t !== 'settings';
+    $('mainView').hidden = t !== 'loan'; $('booksView').hidden = t !== 'books'; $('membersView').hidden = t !== 'members'; $('printView').hidden = t !== 'print'; $('reportsView').hidden = t !== 'reports'; $('settingsView').hidden = t !== 'settings'; $('pinView').hidden = t !== 'settings';
     [].forEach.call($('nav').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
     render();
     if (t === 'settings') renderSettings();
+    if (t === 'reports') repEnter();
     if (t === 'loan') focusScan();
   }
   $('nav').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) go(b.getAttribute('data-tab')); });
@@ -746,7 +789,7 @@
     var d = engine.getData(), off = isOffline();
     $('bookOff').hidden = $('memOff').hidden = !off;
     ['bookAdd', 'bookImp', 'memAdd', 'memImp'].forEach(function (id) { $(id).disabled = off; });
-    if (tab === 'books') renderBooks(d); else if (tab === 'members') renderMembers(d);
+    if (tab === 'books') renderBooks(d); else if (tab === 'members') renderMembers(d); else if (tab === 'reports') renderReports();
   }
 
   /* ----- หนังสือ ----- */
@@ -1158,6 +1201,109 @@
       pr.kind = kind; pr.sel = {}; (ids || []).forEach(function (i) { pr.sel[i] = 1; }); $('prQ').value = ''; go('print');
     });
   }
+
+  /* ---------- รายงาน ----------
+   * เกินกำหนด + จำนวนหนังสือ/สมาชิก คำนวณจากข้อมูลในเครื่อง (ใช้ได้ตอนออฟไลน์)
+   * สถิติการยืมในช่วงวันที่ ต้องดึงประวัติจากหลังบ้าน (action history) */
+  var RP = GHTReports;
+  var rep = { preset: 'month', from: '', to: '', history: null, key: '', note: '', loading: false };
+  function repToday() { return C.bangkokDate(new Date()); }
+  function repPresets() { return RP.presets(repToday(), engine.getData().settings.academic_year); }
+  function repEnter() {
+    if (!rep.from) { var p = repPresets()[0]; rep.from = p.from; rep.to = p.to; }
+    renderReports();
+    if (rep.key !== rep.from + '|' + rep.to) repLoad();
+  }
+  function repLoad() {
+    var from = $('repFrom').value || rep.from, to = $('repTo').value || rep.to;
+    if (!from || !to || from > to) { $('repMsg').textContent = 'ช่วงวันที่ไม่ถูกต้อง'; return; }
+    rep.from = from; rep.to = to; rep.loading = true; rep.note = ''; renderReports();
+    if (isOffline()) { rep.loading = false; rep.history = null; rep.key = ''; rep.note = 'ตอนนี้ออฟไลน์ — แสดงได้เฉพาะเล่มที่เกินกำหนดและจำนวนหนังสือ/สมาชิก (สถิติการยืมต้องต่ออินเทอร์เน็ต)'; renderReports(); return; }
+    regApi().call({ action: 'history', from: from, to: to }).then(function (res) {
+      rep.loading = false;
+      if (rep.from !== from || rep.to !== to) return; // ผู้ใช้เปลี่ยนช่วงระหว่างรอ
+      if (res.ok) { rep.history = res.data.loans; rep.key = from + '|' + to; }
+      else {
+        rep.history = null; rep.key = '';
+        rep.note = res.error && res.error.code === 'UNKNOWN_ACTION' ? 'ระบบหลังบ้านยังเป็นรุ่นเก่า (ไม่มีประวัติการยืมสำหรับรายงาน) — ต้องอัปเดตหลังบ้านก่อน ตอนนี้แสดงได้เฉพาะเล่มที่เกินกำหนดและจำนวนหนังสือ/สมาชิก' : backendMsg(res);
+      }
+      renderReports();
+    });
+  }
+  var repCsv = {};
+  function repTable(id, title, rows, cols, empty) {
+    repCsv[id] = { rows: rows, cols: cols, title: title };
+    var head = '<h3>' + esc(title) + (rows.length ? ' <button class="mini" data-csv="' + id + '">⬇ CSV</button>' : '') + '</h3>';
+    if (!rows.length) return head + '<div class="hint">' + esc(empty || 'ไม่มีข้อมูล') + '</div>';
+    return head + '<div class="tw"><table class="tbl"><tr>' + cols.map(function (c) { return '<th' + (c[2] ? ' class="n"' : '') + '>' + esc(c[0]) + '</th>'; }).join('') + '</tr>' +
+      rows.map(function (r) {
+        return '<tr>' + cols.map(function (c) { var v = typeof c[1] === 'function' ? c[1](r) : r[c[1]]; return '<td' + (c[2] ? ' class="n"' : '') + '>' + (c[3] ? c[3](r) : esc(v == null ? '' : v)) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</table></div>';
+  }
+  function repBar(n, max, color) { return '<span class="bar" style="width:' + (max ? Math.round(n * 120 / max) : 0) + 'px' + (color ? ';background:' + esc(color) : '') + '"></span> ' + n; }
+  function kpi(n, label, bad) { return '<div class="kpi' + (bad && n ? ' bad' : '') + '"><b>' + n + '</b><span>' + esc(label) + '</span></div>'; }
+  function renderReports() {
+    if (!engine || tab !== 'reports') return;
+    var d = engine.getData(), today = repToday(), presets = repPresets();
+    var match = presets.filter(function (p) { return p.from === rep.from && p.to === rep.to; })[0];
+    rep.preset = match ? match.id : 'custom';
+    $('repPreset').innerHTML = presets.map(function (p) { return '<button data-p="' + p.id + '" class="' + (p.id === rep.preset ? 'on' : '') + '">' + esc(p.label) + '</button>'; }).join('') +
+      '<button data-p="custom" class="' + (rep.preset === 'custom' ? 'on' : '') + '">กำหนดเอง</button>';
+    if (document.activeElement !== $('repFrom')) $('repFrom').value = rep.from;
+    if (document.activeElement !== $('repTo')) $('repTo').value = rep.to;
+    $('repMsg').textContent = rep.loading ? 'กำลังดึงประวัติการยืม…' : '';
+    $('repNote').hidden = !rep.note; $('repNote').textContent = rep.note;
+    repCsv = {};
+    var range = RP.thaiDate(rep.from) + ' – ' + RP.thaiDate(rep.to);
+    var h = '<div class="ph"><b>' + esc(d.settings.school_name || '') + '</b> — รายงานห้องสมุด ' + esc(range) + ' (พิมพ์ ' + esc(RP.thaiDate(today)) + ')</div>';
+
+    var ok = rep.history && rep.key === rep.from + '|' + rep.to;
+    if (ok) {
+      var r = RP.period(d, rep.history, rep.from, rep.to, today), s = r.summary;
+      h += '<h3>สรุปการยืม ' + esc(range) + '</h3><div class="kpis">' + kpi(s.loans, 'ครั้งที่ยืม') + kpi(s.borrowers, 'คนที่มายืม') + kpi(s.titles, 'ชื่อเรื่องที่ถูกยืม') +
+        kpi(s.returned, 'คืนแล้ว') + kpi(s.returnedLate, 'คืนช้า', true) + kpi(s.out, 'ยังไม่คืน') + kpi(s.overdue, 'ในนั้นเกินกำหนด', true) + '</div>';
+      var maxM = Math.max.apply(null, r.byMonth.map(function (m) { return m.loans; }).concat(0));
+      var maxC = Math.max.apply(null, r.byClass.map(function (m) { return m.loans; }).concat(0));
+      var deweyRows = r.byDewey.filter(function (x) { return x.loans; });
+      var maxD = Math.max.apply(null, deweyRows.map(function (m) { return m.loans; }).concat(0));
+      h += '<div class="cols2"><div>' +
+        repTable('class', 'แยกตามชั้น', r.byClass, [['ชั้น', 'cls'], ['ครั้งที่ยืม', 'loans', 1, function (x) { return repBar(x.loans, maxC); }], ['คนที่ยืม', 'borrowers', 1], ['สมาชิก', 'members', 1], ['% มายืม', function (x) { return x.pct == null ? '' : x.pct + '%'; }, 1]]) +
+        '</div><div>' +
+        (r.byMonth.length > 1 ? repTable('month', 'แยกตามเดือน', r.byMonth, [['เดือน', 'label'], ['ครั้งที่ยืม', 'loans', 1, function (x) { return repBar(x.loans, maxM); }]]) : '') +
+        repTable('dewey', 'แยกตามหมวดหนังสือ', deweyRows, [['หมวด', function (x) { return x.cls + ' ' + x.label; }, 0, function (x) { return '<span class="dot" style="background:' + esc(x.color) + '"></span>' + esc(x.cls + ' ' + x.label); }], ['ครั้งที่ยืม', 'loans', 1, function (x) { return repBar(x.loans, maxD, x.color); }]], 'ยังไม่มีการยืมในช่วงนี้') +
+        '</div></div>';
+      h += '<div class="cols2"><div>' +
+        repTable('books', 'หนังสือยอดนิยม 10 อันดับ', r.topBooks, [['ชื่อเรื่อง', 'title'], ['หมวด', 'dewey_class'], ['ครั้ง', 'loans', 1]], 'ยังไม่มีการยืมในช่วงนี้') +
+        '</div><div>' +
+        repTable('readers', 'นักอ่านยอดเยี่ยม 10 อันดับ', r.topReaders, [['ชื่อ', 'name'], ['ชั้น', function (x) { return x.cls + (x.room ? '/' + x.room : ''); }], ['ครั้ง', 'loans', 1]], 'ยังไม่มีการยืมในช่วงนี้') +
+        '</div></div>';
+    } else if (!rep.loading && !rep.note) {
+      h += '<div class="hint">กด “แสดงรายงาน” เพื่อดึงสถิติการยืมช่วงนี้</div>';
+    }
+
+    var od = RP.overdue(d, today);
+    h += repTable('overdue', 'เกินกำหนดตอนนี้ (' + od.length + ' เล่ม)', od, [['ชื่อ', 'name'], ['ชั้น', function (x) { return x.cls + (x.room ? '/' + x.room : ''); }], ['หนังสือ', 'title'], ['รหัสเล่ม', 'copy_id'], ['กำหนดคืน', function (x) { return RP.thaiDate(x.due); }], ['ช้า (วัน)', 'days', 1]], 'ไม่มีเล่มที่เกินกำหนด 🎉');
+
+    var c = RP.collection(d);
+    h += '<h3>หนังสือและสมาชิก ณ วันนี้</h3><div class="kpis">' + kpi(c.titles, 'ชื่อเรื่อง') + kpi(c.copies, 'เล่ม (ไม่รวมจำหน่ายออก)') + kpi(c.members, 'สมาชิก') + '</div>';
+    h += '<div class="cols2"><div>' + repTable('copies', 'ตัวเล่มตามสถานะ', c.copiesByStatus, [['สถานะ', 'label'], ['เล่ม', 'count', 1]]) +
+      '</div><div>' + repTable('members', 'สมาชิกตามชั้น', c.membersByClass, [['ชั้น/ประเภท', 'label'], ['คน', 'count', 1]]) + '</div></div>';
+    $('repOut').innerHTML = '<div class="rep">' + h + '</div>';
+  }
+  $('repPreset').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var id = b.getAttribute('data-p');
+    if (id === 'custom') { $('repFrom').focus(); return; }
+    var p = repPresets().filter(function (x) { return x.id === id; })[0];
+    $('repFrom').value = p.from; $('repTo').value = p.to; repLoad();
+  });
+  $('repLoad').onclick = repLoad;
+  $('repOut').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-csv]'); if (!b) return;
+    var t = repCsv[b.getAttribute('data-csv')];
+    download('รายงาน-' + t.title.replace(/[\s()\/]+/g, '-').replace(/-+$/, '') + '-' + rep.from + '_' + rep.to + '.csv', RP.toCsv(t.rows, t.cols));
+  });
+  $('repPrint').onclick = function () { doPrint([$('repOut').innerHTML]); };
 
   /* ---------- ตั้งค่า ---------- */
   function renderSettings() {
