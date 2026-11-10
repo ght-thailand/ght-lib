@@ -13,6 +13,8 @@ function onOpen() {
     .createMenu('ห้องสมุด')
     .addItem('ติดตั้งระบบครั้งแรก', 'installFirstTime')
     .addItem('รหัสเชื่อมต่อ (API)', 'showApiKey')
+    .addItem('ลิงก์สำหรับเครื่องในห้องสมุด', 'showDeviceLink')
+    .addItem('สำรองข้อมูลตอนนี้', 'backupNow')
     .addSeparator()
     .addItem('ล้างข้อมูลตัวอย่าง', 'clearSampleData')
     .addToUi();
@@ -46,8 +48,16 @@ function installFirstTime() {
   if (school) { setSetting_(ss, 'school_name', school.name); setSetting_(ss, 'school_code', school.code); }
 
   props.setProperty('INSTALLED_AT', new Date().toISOString());
+  var backupNote;
+  try {
+    backupFolder_(ss);
+    ensureBackupTrigger_();
+    backupNote = '\nสำรองข้อมูลอัตโนมัติทุกวันอาทิตย์ ตี 2 (โฟลเดอร์ "ข้อมูลสำรอง" ข้างไฟล์นี้)';
+  } catch (e) {
+    backupNote = '\nตั้งสำรองข้อมูลอัตโนมัติไม่สำเร็จ: ' + e.message + '\nลองใหม่ที่ ห้องสมุด → สำรองข้อมูลตอนนี้';
+  }
   ui.alert('ติดตั้งเสร็จแล้ว', 'สร้างครบ ' + TABLE_ORDER.length + ' แท็บ' +
-    (withSample ? ' พร้อมข้อมูลตัวอย่าง\nเมื่อลองเสร็จ ให้ "ล้างข้อมูลตัวอย่าง" แล้วระบบจะถามรหัสโรงเรียนจริง' : '\nรหัสโรงเรียน ' + school.code), ui.ButtonSet.OK);
+    (withSample ? ' พร้อมข้อมูลตัวอย่าง\nเมื่อลองเสร็จ ให้ "ล้างข้อมูลตัวอย่าง" แล้วระบบจะถามรหัสโรงเรียนจริง' : '\nรหัสโรงเรียน ' + school.code) + backupNote, ui.ButtonSet.OK);
 }
 
 /** ถามชื่อและรหัสโรงเรียน 3 ตัวอักษร — คืน {name, code} หรือ null ถ้ากดยกเลิก */

@@ -160,6 +160,7 @@ var API_ACTIONS_ = {
   ping: { open: true, run: apiPing_ },
   sync: { run: apiSync_ },
   history: { run: apiHistory_ },
+  photos: { run: apiPhotos_ },
   borrow: { write: true, run: apiBorrow_ },
   'return': { write: true, run: apiReturn_ },
   renew: { write: true, run: apiRenew_ },
@@ -188,9 +189,47 @@ function apiSync_(req, ctx) {
     settings: apiSettings_(ctx.db),
     books: ctx.db.read('Books'),
     copies: ctx.db.read('Copies'),
-    members: ctx.db.read('Members'),
+    members: ctx.db.read('Members').map(apiStripPhoto_),
     loans: loans
   };
+}
+
+var API_PHOTOS_MAX = 50;
+
+/**
+ * รูปที่ฝังเป็น data: (~20 KB ต่อคน) ไม่ส่งไปกับ sync ที่ดึงทุก 5 นาที
+ * ส่ง photo_tag (ลายนิ้วมือของรูป) แทน หน้าเว็บขอรูปจริงผ่าน photos เมื่อต้องใช้ และรู้ว่ารูปเปลี่ยนจาก tag
+ * ลิงก์ http(s) สั้นอยู่แล้ว ส่งไปตามเดิม
+ */
+function apiStripPhoto_(m) {
+  if (String(m.photo_url).indexOf('data:') !== 0) return m;
+  var out = {};
+  Object.keys(m).forEach(function (k) { out[k] = m[k]; });
+  out.photo_url = '';
+  out.photo_tag = apiPhotoTag_(m.photo_url);
+  return out;
+}
+
+function apiPhotoTag_(s) {
+  var h = 5381;
+  for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return s.length.toString(36) + '-' + h.toString(36);
+}
+
+/** รูปสมาชิก — พารามิเตอร์: member_ids (ไม่เกิน 50) คืน { photos: { member_id: photo_url, ... }, tags: {...} } เฉพาะคนที่มีรูป */
+function apiPhotos_(req, ctx) {
+  var ids = req.member_ids;
+  if (!Array.isArray(ids) || !ids.length) throw apiError_('BAD_REQUEST', 'ต้องส่ง member_ids เป็นรายการ');
+  if (ids.length > API_PHOTOS_MAX) throw apiError_('VALIDATION', 'ขอรูปได้ครั้งละไม่เกิน ' + API_PHOTOS_MAX + ' คน');
+  var want = {};
+  ids.forEach(function (id) { want[String(id)] = true; });
+  var photos = {}, tags = {};
+  ctx.db.read('Members').forEach(function (m) {
+    if (!want[m.member_id] || apiIsBlank_(m.photo_url)) return;
+    photos[m.member_id] = m.photo_url;
+    tags[m.member_id] = apiPhotoTag_(m.photo_url);
+  });
+  return { photos: photos, tags: tags };
 }
 
 /**

@@ -57,6 +57,33 @@ test('sync: ครบทุกอย่างที่หน้ายืม-ค�
   assert.equal(db.t.Loans.filter(l => l.status === 'เกินกำหนด').length, seed.Loans.filter(l => l.status === 'เกินกำหนด').length, 'sync ต้องไม่เขียนกลับ');
 });
 
+test('sync ไม่ส่งรูปที่ฝังเป็น data: แต่ส่ง photo_tag — ขอรูปจริงผ่าน photos', () => {
+  const db = memoryDb();
+  const [a, b, c] = db.t.Members;
+  a.photo_url = 'data:image/jpeg;base64,' + 'A'.repeat(20000);
+  b.photo_url = 'https://example.org/b.jpg';
+  c.photo_url = '';
+  const ms = ok(call(db, { action: 'sync' })).members;
+  const by = id => ms.find(m => m.member_id === id);
+  assert.equal(by(a.member_id).photo_url, '');
+  assert.ok(by(a.member_id).photo_tag);
+  assert.equal(by(b.member_id).photo_url, 'https://example.org/b.jpg', 'ลิงก์สั้นส่งตามเดิม');
+  assert.equal(by(c.member_id).photo_tag, undefined);
+  assert.equal(db.t.Members[0].photo_url.length > 20000, true, 'sync ต้องไม่แก้ข้อมูลจริง');
+
+  const p = ok(call(db, { action: 'photos', member_ids: [a.member_id, c.member_id, 'MNOPE'] }));
+  assert.deepEqual(Object.keys(p.photos), [a.member_id]);
+  assert.equal(p.photos[a.member_id], a.photo_url);
+  assert.equal(p.tags[a.member_id], by(a.member_id).photo_tag, 'tag ตรงกับใน sync');
+
+  a.photo_url = 'data:image/jpeg;base64,' + 'B'.repeat(20000);
+  assert.notEqual(ok(call(db, { action: 'sync' })).members[0].photo_tag, by(a.member_id).photo_tag, 'รูปเปลี่ยน tag เปลี่ยน');
+
+  fail(call(db, { action: 'photos' }), 'BAD_REQUEST');
+  fail(call(db, { action: 'photos', member_ids: Array(51).fill('x') }), 'VALIDATION');
+  fail(apiHandle({ action: 'photos', member_ids: [a.member_id] }, { db, now: NOW }), 'UNAUTHORIZED');
+});
+
 test('history: รายการที่ยืมในช่วงวันที่ (ทั้งคืนแล้วและค้าง) สถานะเกินกำหนดคำนวณตอนอ่าน', () => {
   const db = memoryDb();
   const all = ok(call(db, { action: 'history', from: '2000-01-01', to: '2099-12-31' }));

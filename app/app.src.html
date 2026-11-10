@@ -909,8 +909,43 @@
   $('memQ').addEventListener('input', renderReg);
   $('memList').addEventListener('click', function (e) { var b = e.target.closest('[data-mem]'); if (b) openMember(b.getAttribute('data-mem')); });
 
+  /* ----- รูปสมาชิก: หลังบ้านรุ่นใหม่ไม่ส่งรูปแบบ data: มากับ sync (ส่ง photo_tag แทน)
+     ขอรูปจริงเฉพาะตอนแก้สมาชิก/พิมพ์บัตร แล้วเก็บในเครื่อง — tag เปลี่ยนเมื่อรูปเปลี่ยน
+     หลังบ้านรุ่นเก่ายังส่ง photo_url มาเต็ม ก็ใช้ตามนั้น ----- */
+  var photoCache = null, photoBusy = null, photoTried = {};
+  function photoOf(m) {
+    if (m.photo_url) return m.photo_url;
+    var c = m.photo_tag && photoCache && photoCache[m.member_id];
+    return c && c.tag === m.photo_tag ? c.url : '';
+  }
+  function ensurePhotos(members) {
+    if (photoBusy) return photoBusy.then(function () { return ensurePhotos(members); });
+    var load = photoCache ? Promise.resolve() : store.get('photos').then(function (p) { photoCache = p || {}; }, function () { photoCache = {}; });
+    return (photoBusy = load.then(function () {
+      var wanted = members.filter(function (m) { return m.photo_tag && !photoOf(m) && photoTried[m.member_id] !== m.photo_tag; });
+      var need = wanted.map(function (m) { return m.member_id; });
+      if (!need.length || isOffline()) return false;
+      var api = regApi(), chunks = [];
+      for (var i = 0; i < need.length; i += 50) chunks.push(need.slice(i, i + 50));
+      return chunks.reduce(function (p, ids) {
+        return p.then(function () {
+          return api.call({ action: 'photos', member_ids: ids }).then(function (res) {
+            if (!res.ok) return;
+            Object.keys(res.data.photos).forEach(function (id) { photoCache[id] = { tag: res.data.tags[id], url: res.data.photos[id] }; });
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        // ขอแล้วไม่ได้ (เช่น รูปเปลี่ยนหลัง sync ครั้งล่าสุด) ไม่ขอซ้ำจนกว่า tag จะเปลี่ยน — กันวนขอทุกครั้งที่หน้าพิมพ์วาดใหม่
+        wanted.forEach(function (m) { photoTried[m.member_id] = m.photo_tag; });
+        var got = wanted.some(function (m) { return !!photoOf(m); });
+        if (got) store.set('photos', photoCache).catch(function () {});
+        return got;
+      });
+    }).catch(function () { return false; }).then(function (got) { photoBusy = null; return got; }));
+  }
+
   var editMem = null;
-  var memPhoto = '';
+  var memPhoto = '', memPhotoTouched = false;
   function showMemPhoto() {
     var u = /^(https?:\/\/|data:image\/)/i.test(memPhoto) ? memPhoto : '';
     var b = $('mPhotoBox'); b.innerHTML = '';
@@ -933,9 +968,9 @@
   }
   $('mPhotoFile').addEventListener('change', function (e) {
     var f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    resizePhoto(f).then(function (d) { memPhoto = d; showMemPhoto(); $('mErr').textContent = ''; }, function (er) { $('mErr').textContent = er.message; });
+    resizePhoto(f).then(function (d) { memPhoto = d; memPhotoTouched = true; showMemPhoto(); $('mErr').textContent = ''; }, function (er) { $('mErr').textContent = er.message; });
   });
-  $('mPhotoClear').onclick = function () { memPhoto = ''; showMemPhoto(); };
+  $('mPhotoClear').onclick = function () { memPhoto = ''; memPhotoTouched = true; showMemPhoto(); };
   function openMember(id) {
     editMem = id ? engine.getData().members.filter(function (m) { return m.member_id === id; })[0] : null;
     $('mType').innerHTML = opt(R.ENUMS.member_type); $('mClass').innerHTML = opt(R.ENUMS.class_level, '— ไม่ระบุ —'); $('mStatus').innerHTML = opt(R.ENUMS.member_status);
@@ -945,7 +980,15 @@
     $('mPrefix').value = m.prefix || ''; $('mFirst').value = m.first_name || ''; $('mLast').value = m.last_name || ''; $('mNick').value = m.nickname || '';
     $('mType').value = m.member_type; $('mClass').value = m.class_level || ''; $('mRoom').value = m.room || ''; $('mCode').value = m.student_code || '';
     $('mGuard').value = m.guardian_contact || ''; $('mStatus').value = m.status; $('mStatusBox').hidden = !editMem;
-    memPhoto = m.photo_url || ''; showMemPhoto();
+    memPhoto = photoOf(m); memPhotoTouched = false; showMemPhoto();
+    if (m.photo_tag && !memPhoto) {
+      $('mPhotoBox').textContent = 'กำลังโหลดรูป…';
+      var opened = editMem;
+      ensurePhotos([m]).then(function () {
+        if (editMem !== opened || memPhotoTouched || !$('memDlg').open) return;
+        memPhoto = photoOf(m); showMemPhoto();
+      });
+    }
     $('mErr').textContent = ''; $('mSave').disabled = false;
     $('memDlg').showModal(); $('mFirst').focus();
   }
@@ -972,7 +1015,8 @@
     var patch = { member_id: editMem.member_id };
     ['prefix', 'first_name', 'last_name', 'nickname', 'member_type', 'class_level', 'room', 'student_code', 'guardian_contact', 'photo_url'].forEach(function (k) {
       var nv = raw[k] === undefined ? '' : String(p.row[k] === undefined ? '' : p.row[k]);
-      if (nv !== String(editMem[k] === undefined || editMem[k] === null ? '' : editMem[k])) patch[k] = nv;
+      var cur = k === 'photo_url' ? photoOf(editMem) : editMem[k];   // รูปที่โหลดไม่ทัน = ถือว่าไม่ได้แก้ ไม่ลบรูปเดิม
+      if (nv !== String(cur === undefined || cur === null ? '' : cur)) patch[k] = nv;
     });
     if (val('mStatus') !== editMem.status) patch.status = val('mStatus');
     if (Object.keys(patch).length < 2) { $('memDlg').close(); return; }
@@ -1092,7 +1136,7 @@
     if (pr.kind === 'card') {
       d.members.forEach(function (m) {
         if (!pr.sel[m.member_id]) return;
-        items.push({ code: m.member_id, school: school, name: nameOf(m) + (m.nickname ? ' (' + m.nickname + ')' : ''), sub: [m.class_level || m.member_type, m.room ? 'ห้อง ' + m.room : ''].filter(Boolean).join(' '), logo: s.school_logo_url || '', photo: m.photo_url || '' });
+        items.push({ code: m.member_id, school: school, name: nameOf(m) + (m.nickname ? ' (' + m.nickname + ')' : ''), sub: [m.class_level || m.member_type, m.room ? 'ห้อง ' + m.room : ''].filter(Boolean).join(' '), logo: s.school_logo_url || '', photo: photoOf(m) });
       });
     } else {
       var bk = {}; d.books.forEach(function (b) { bk[b.book_id] = b; });
@@ -1166,7 +1210,9 @@
       $('prPages').textContent = 'ทั้งหมด ' + pages.totalPages + ' หน้ากระดาษ A4' + (card && pr.prefs.side === 'pair' ? ' (หน้า+หลังคู่กัน 5 ใบ/แผ่น)' : '') + (card && pr.prefs.side === 'both' ? ' (หน้า–หลังสลับกัน: ' + pages.totalPages / 2 + ' แผ่น)' : '') + (pages.totalPages > pages.length ? ' · ตัวอย่างแสดง ' + pages.length + ' หน้าแรก' : '');
       pv.innerHTML = pages.map(function (h, i) { return '<figure class="pvp"><div class="pvbox" style="width:' + 210 * sc + 'mm;height:' + 297 * sc + 'mm"><div style="transform:scale(' + sc + ');transform-origin:0 0;width:210mm">' + h + '</div></div><figcaption>' + (card && pr.prefs.side === 'both' ? (i % 2 ? 'ด้านหลัง' : 'ด้านหน้า') : 'หน้า ' + (i + 1)) + '</figcaption></figure>'; }).join('');
     } else { $('prPages').textContent = err ? '' : 'เลือกรายการทางซ้ายเพื่อดูตัวอย่าง'; }
+    if (card) ensurePhotos(selectedMembers()).then(function (got) { if (got) renderPrint(); });
   }
+  function selectedMembers() { return engine.getData().members.filter(function (m) { return pr.sel[m.member_id]; }); }
 
   function doPrint(pages) {
     var sheetEl = $('printSheet');
@@ -1194,7 +1240,10 @@
   };
   [].forEach.call(document.querySelectorAll('#printView [id^=pf_]'), function (el) { el.addEventListener('input', function () { savePrefs(); renderPrint(); }); el.addEventListener('change', function () { savePrefs(); renderPrint(); }); });
   $('prTest').onclick = function () { var s = pr.kind === 'card' ? P.cardSheet(pr.prefs.gap, pr.prefs.side === 'pair') : printSheetDef(); doPrint(P.testPage(s, { dx: pr.prefs.dx, dy: pr.prefs.dy })); };
-  $('prGo').onclick = function () { var items = printItems(); if (items.length) doPrint(buildPages(items)); };
+  $('prGo').onclick = function () {
+    var ready = pr.kind === 'card' ? ensurePhotos(selectedMembers()) : Promise.resolve();
+    ready.then(function () { var items = printItems(); if (items.length) doPrint(buildPages(items)); });
+  };
   // เปิดแท็บพิมพ์พร้อมเลือกรายการไว้ให้ (เช่น เล่มที่เพิ่งนำเข้า)
   function openPrint(kind, ids) {
     return initPrint().then(function () {
