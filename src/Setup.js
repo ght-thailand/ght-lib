@@ -20,7 +20,17 @@ function onOpen() {
     .addToUi();
 }
 
+/**
+ * ทุกเมนูเรียกตัวนี้ก่อนทำงาน: Google ให้สิทธิ์ทีละข้อตามที่โค้ดเพิ่งเรียกใช้ (granular consent)
+ * ถ้าไม่ขอครบตั้งแต่ต้น ครูต้องกดเมนูซ้ำหลายรอบ และงานค้างครึ่งทาง (เช่น สำรองแล้วแต่ตั้งเวลาไม่ได้)
+ * ตัวนี้หยุดการทำงานและขอสิทธิ์ทั้งหมดในหน้าเดียวถ้ายังไม่ครบ
+ */
+function requireAllScopes_() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
+}
+
 function installFirstTime() {
+  requireAllScopes_();
   var ui = SpreadsheetApp.getUi();
   var props = PropertiesService.getScriptProperties();
   if (props.getProperty('INSTALLED_AT')) {
@@ -82,6 +92,7 @@ function askSchoolCode_(ui) {
 }
 
 function clearSampleData() {
+  requireAllScopes_();
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (getSetting_(ss, 'sample_data') !== 'true') {

@@ -28,6 +28,7 @@ function doPost(e) {
 
 /** เมนู ห้องสมุด → รหัสเชื่อมต่อ (API) — สร้างรหัสครั้งแรก/แสดงรหัส/สร้างใหม่ (รหัสเก่าใช้ไม่ได้ทันที) */
 function showApiKey() {
+  requireAllScopes_();
   var ui = SpreadsheetApp.getUi();
   var props = PropertiesService.getScriptProperties();
   var key = props.getProperty('API_KEY');

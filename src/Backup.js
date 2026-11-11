@@ -12,9 +12,10 @@ var BACKUP_PREFIX = 'สำรองข้อมูลห้องสมุด '
 
 /** เมนู ห้องสมุด → สำรองข้อมูลตอนนี้ */
 function backupNow() {
+  requireAllScopes_();
   var ui = SpreadsheetApp.getUi();
+  var trigger = ensureBackupTrigger_();   // ตั้งเวลาก่อน: ถ้าล้มจะไม่เหลือไฟล์สำรองครึ่งทาง
   var r = runBackup_();
-  var trigger = ensureBackupTrigger_();
   ui.alert('สำรองข้อมูลแล้ว',
     'ไฟล์: ' + r.name + '\nเก็บไว้ ' + r.kept + ' ชุดล่าสุด (สูงสุด ' + BACKUP_KEEP + ')' + (r.trashed ? ' — ย้ายชุดเก่า ' + r.trashed + ' ชุดไปถังขยะ' : '') +
     '\n\nโฟลเดอร์: ' + r.folderUrl +

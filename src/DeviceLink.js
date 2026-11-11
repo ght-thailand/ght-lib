@@ -8,6 +8,7 @@
 var WEBAPP_URL_RE = /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/;   // บัญชี Workspace ได้ /a/macros/<โดเมน>/s/…
 
 function showDeviceLink() {
+  requireAllScopes_();
   var ui = SpreadsheetApp.getUi();
   var props = PropertiesService.getScriptProperties();
   var key = props.getProperty('API_KEY');
