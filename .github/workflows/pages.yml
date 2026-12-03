@@ -1,0 +1,47 @@
+# เผยแพร่หน้าเว็บห้องสมุด (app/) ขึ้น GitHub Pages ทุกครั้งที่ push เข้า main
+# เผยแพร่เฉพาะไฟล์หน้าเว็บ ไม่รวม docs/ src/ seed/ — โดเมน (เช่น library.ght.or.th) ตั้งใน Settings → Pages ของ repo
+name: เผยแพร่หน้าเว็บ
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: เทสต์ (รวมตรวจว่า app.html ตรงกับต้นฉบับ)
+        run: npm test
+      - name: รวมไฟล์หน้าเว็บ
+        run: |
+          mkdir _site
+          cp app/app.html app/sw.js app/manifest.webmanifest _site/
+          cp app/app.html _site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
