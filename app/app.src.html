@@ -24,7 +24,7 @@
   .pill.wait { color: var(--muted); background: #e9edf1; }
   main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; padding: 16px 20px; max-width: 1200px; margin: 0 auto; }
   @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); padding: 12px; } }
-  main[hidden] { display: none; }
+  [hidden] { display: none !important; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
   .card h2 { margin: 0 0 10px; font-size: 17px; color: var(--muted); font-weight: 600; }
 
@@ -98,11 +98,9 @@
 
   nav#nav { display: flex; gap: 6px; flex-wrap: wrap; }
   @media (max-width: 560px) { nav#nav button { padding: 6px 12px; font-size: 15px; } }
-  nav#nav[hidden] { display: none; }
   nav#nav button { font: inherit; font-size: 16px; border: 0; border-radius: 999px; padding: 6px 16px; cursor: pointer; background: rgba(255,255,255,.18); color: #fff; }
   nav#nav button.on { background: #fff; color: var(--brand); font-weight: 700; }
   .reg { max-width: 1000px; margin: 16px auto; padding: 0 20px; }
-  .reg[hidden] { display: none; }
   @media (max-width: 860px) { .reg { padding: 0 12px; } }
   .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
   .toolbar input[type=search] { flex: 1; min-width: 180px; font: inherit; padding: 10px 14px; border: 2px solid var(--line); border-radius: 10px; }
