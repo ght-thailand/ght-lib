@@ -247,7 +247,8 @@
 
 <section class="card setup" id="setupView" hidden>
   <h2>เชื่อมต่อกับระบบห้องสมุดของโรงเรียน</h2>
-  <p>ใส่ที่อยู่เว็บแอป (URL) และรหัสเชื่อมต่อ ซึ่งได้จากเมนู ห้องสมุด → รหัสเชื่อมต่อ (API) ใน Google Sheet ของโรงเรียน (ดูวิธีใน docs/02-api.md)</p>
+  <p><b>วิธีง่ายที่สุด:</b> ให้ครูผู้ดูแลเปิด Google Sheet ของห้องสมุด เลือกเมนู ห้องสมุด → ลิงก์สำหรับเครื่องในห้องสมุด แล้วสแกน QR หรือกดลิงก์ เครื่องนี้จะเชื่อมให้เอง</p>
+  <p>หรือกรอกเอง: ที่อยู่เว็บแอป (ลงท้าย /exec) และรหัสเชื่อมต่อจากเมนู ห้องสมุด → รหัสเชื่อมต่อ (API)</p>
   <label class="f">ที่อยู่เว็บแอป (URL)<input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label>
   <label class="f">รหัสเชื่อมต่อ<input id="cfgKey" type="text" autocomplete="off" spellcheck="false"></label>
   <div id="cfgMsg" class="msg" hidden></div>
