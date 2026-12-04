@@ -140,7 +140,7 @@ async function sheetShots(p) {
   const show = async html => { await p.open('about:blank'); await p.js(`document.open();document.write(${JSON.stringify(html)});document.close()`); await sleep(1500); };
   await p.size(460, 620);
   await show(deviceLinkHtml_(app + '#u=' + web + '&k=ตัวอย่าง', app, web).replace('margin:0;color:#222', 'margin:14px;background:#fff;color:#222'));
-  await p.js(`document.getElementById('qr').style.cssText='position:relative';document.getElementById('qr').insertAdjacentHTML('beforeend','<b style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border:2px solid #c00;color:#c00;padding:6px 14px;font-size:20px">ตัวอย่าง</b>')`);
+  await p.js(`document.getElementById('qr').style.cssText='position:relative';[...document.getElementById('qr').children].forEach(e=>{e.style.filter='blur(9px)'});document.getElementById('qr').insertAdjacentHTML('beforeend','<b style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border:2px solid #c00;color:#c00;padding:6px 14px;font-size:20px">ตัวอย่าง</b>')`);
   await p.shot('sheet-devicelink');
 
   const items = [...fs.readFileSync(path.join(ROOT, 'src/Setup.js'), 'utf8').matchAll(/\.addItem\('([^']+)'|\.(addSeparator)\(/g)].map(m => m[1]);
