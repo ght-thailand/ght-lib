@@ -16,7 +16,7 @@ from pythainlp import word_tokenize
 
 DOCS = Path(__file__).resolve().parent.parent / 'docs'
 OUT = DOCS / 'guides'
-GUIDES = [('05-admin-guide.md', 'คู่มือติดตั้งระบบห้องสมุด (ผู้ดูแล)'), ('06-user-guide.md', 'คู่มือใช้งานระบบห้องสมุด (ครู)')]
+GUIDES = [('05-admin-guide.md', 'คู่มือติดตั้งระบบห้องสมุด (ผู้ดูแล)'), ('06-user-guide.md', 'คู่มือใช้งานระบบห้องสมุด (ครู)'), ('07-quick-register.md', 'วิธีลงทะเบียนหนังสือแบบเร็ว')]
 FONT, SIZE, BRAND, WIDTH = 'TH Sarabun New', 16, '0B6E6E', 16.5
 MAX_IMG_WIDTH, MAX_IMG_HEIGHT = 13.5, 9.5
 INLINE = re.compile(r'(\*\*.+?\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))')
