@@ -16,7 +16,7 @@ from pythainlp import word_tokenize
 
 DOCS = Path(__file__).resolve().parent.parent / 'docs'
 OUT = DOCS / 'guides'
-GUIDES = [('05-admin-guide.md', 'คู่มือติดตั้งระบบห้องสมุด (ผู้ดูแล)'), ('06-user-guide.md', 'คู่มือใช้งานระบบห้องสมุด (ครู)'), ('07-quick-register.md', 'วิธีลงทะเบียนหนังสือแบบเร็ว')]
+GUIDES = [('05-admin-guide.md', 'คู่มือติดตั้งระบบห้องสมุด (ผู้ดูแล)'), ('06-user-guide.md', 'คู่มือใช้งานระบบห้องสมุด (ครู)'), ('07-quick-register.md', 'วิธีลงทะเบียนหนังสือแบบเร็ว'), ('08-pilot-checklist.md', 'ใบเช็กลิสต์ทดสอบระบบห้องสมุด')]
 FONT, SIZE, BRAND, WIDTH = 'TH Sarabun New', 16, '0B6E6E', 16.5
 MAX_IMG_WIDTH, MAX_IMG_HEIGHT = 13.5, 9.5
 INLINE = re.compile(r'(\*\*.+?\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))')
@@ -148,6 +148,8 @@ def add_table(d, rows):
     for n, r in enumerate([head] + body):
         row = t.add_row()
         row._tr.get_or_add_trPr().append(el('w:cantSplit'))
+        if n and not any(r):
+            row._tr.trPr.append(el('w:trHeight', val=int(Cm(1).twips), hRule='atLeast'))  # แถวว่างให้เขียนด้วยมือ
         if n == 0:
             row._tr.trPr.append(el('w:tblHeader'))
         for cell, text, w in zip(row.cells, r, widths):
@@ -215,6 +217,7 @@ def build(md, title):
         elif m := re.match(r'- \[ \] (.+)', line):
             p = d.add_paragraph()
             p.paragraph_format.left_indent, p.paragraph_format.first_line_indent = Cm(0.8), Cm(-0.8)
+            p.paragraph_format.line_spacing = Pt(SIZE * 1.25)  # ☐ ใช้ฟอนต์สำรองที่บรรทัดสูงกว่าปกติมาก ตรึงไว้ให้ใกล้บรรทัดปกติ
             add_text(p, '☐  ' + m[1])
         elif m := re.match(r'( *)- (.+)', line):
             add_text(d.add_paragraph(style='List Bullet 2' if m[1] else 'List Bullet'), m[2])
