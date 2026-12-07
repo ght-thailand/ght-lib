@@ -19,6 +19,7 @@
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Sarabun','Noto Sans Thai','Leelawadee UI',Tahoma,sans-serif; font-size: 18px; line-height: 1.45; }
   header { background: var(--brand); color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   header .logo { width: 44px; height: 44px; border-radius: 10px; background: #fff; padding: 3px; box-sizing: border-box; flex: none; }
+  header .logo + .logo { margin-left: -6px; }
   header h1 { font-size: 22px; margin: 0; font-weight: 700; flex: 1; min-width: 220px; }
   header .school { opacity: .85; font-size: 15px; font-weight: 400; display: block; }
   .pill { border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 15px; cursor: pointer; background: #fff; color: var(--ok); font-weight: 600; }
@@ -75,7 +76,7 @@
   .empty { color: var(--muted); text-align: center; padding: 18px 0; }
 
   .who { display: flex; gap: 14px; align-items: center; }
-  .avatar { width: 64px; height: 64px; border-radius: 50%; background: #cfe8e8; color: var(--brand); display: grid; place-items: center; font-size: 28px; font-weight: 700; flex: none; }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; background: #cfe8e8; background: color-mix(in srgb, var(--brand) 20%, #fff); color: var(--brand); display: grid; place-items: center; font-size: 28px; font-weight: 700; flex: none; }
   .who .n { font-size: 22px; font-weight: 700; }
   .who .c { color: var(--muted); }
   .quota { margin: 12px 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -150,6 +151,12 @@
   table.tbl { border-collapse: collapse; width: 100%; font-size: 15px; }
   table.tbl th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 6px; }
   table.tbl td { padding: 4px 6px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .swatches button { width: 44px; height: 44px; border-radius: 10px; border: 3px solid transparent; cursor: pointer; box-shadow: inset 0 0 0 2px #fff; }
+  .swatches button.on { border-color: var(--ink); }
+  .logobox { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+  .logobox img { width: 72px; height: 72px; object-fit: contain; border: 2px solid var(--line); border-radius: 10px; background: #fff; padding: 4px; }
+  .logobox .none { width: 72px; height: 72px; border: 2px dashed var(--line); border-radius: 10px; display: grid; place-items: center; font-size: 13px; }
   small.fe { display: block; min-height: 1em; font-size: 13px; }
   .pvbox { overflow: hidden; border: 1px solid var(--line); background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
   label.rdate { margin: 0; } label.rdate input { padding: 8px 10px; font-size: 16px; }
@@ -189,6 +196,7 @@
 <body>
 <header>
   <img class="logo" src="data:image/png;base64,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" alt="มูลนิธิ Global Hope Thailand">
+  <img class="logo" id="schoolLogo" alt="โลโก้โรงเรียน" hidden>
   <h1><span class="school" id="school"></span>ยืม - คืนหนังสือ</h1>
   <nav id="nav" hidden>
     <button data-tab="loan" class="on">ยืม-คืน</button>
@@ -1824,6 +1832,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   var GROUPS = [
     { id: 'school', title: 'ข้อมูลโรงเรียน' },
+    { id: 'look', title: 'สีของเว็บไซต์' },
     { id: 'loan', title: 'กติกาการยืม' },
     { id: 'misc', title: 'ค่าปรับและการทำงาน' },
     { id: 'color', title: 'สีแถบหมวดหนังสือ' }
@@ -1832,7 +1841,7 @@
   var F = [
     { key: 'school_name', group: 'school', label: 'ชื่อโรงเรียน', type: 'text', max: 100 },
     { key: 'school_address', group: 'school', label: 'ที่อยู่โรงเรียน', type: 'text', max: 200, optional: true },
-    { key: 'school_logo_url', group: 'school', label: 'ลิงก์โลโก้ (https://… ใช้บนบัตรสมาชิก)', type: 'url', optional: true },
+    { key: 'school_logo_url', group: 'school', label: 'โลโก้โรงเรียน (แสดงที่หัวเว็บต่อจากโลโก้มูลนิธิ และบนบัตรสมาชิก)', type: 'image', optional: true },
     { key: 'academic_year', group: 'school', label: 'ปีการศึกษา (พ.ศ.)', type: 'int', min: 2500, max: 2700 },
     // แก้ได้เฉพาะก่อนออกบาร์โค้ดใบแรก (ยังไม่มีตัวเล่ม/สมาชิกเลย) — หลังจากนั้นสติกเกอร์/บัตรที่ออกแล้วจะสแกนไม่ผ่าน
     { key: 'school_code', group: 'school', label: 'รหัสโรงเรียน 3 ตัวอักษร A-Z (ขึ้นต้นบาร์โค้ดทุกใบ)', type: 'code', lockWhenIssued: true }
@@ -1842,6 +1851,8 @@
     F.push({ key: 'loan_days_' + g[0], group: 'loan', label: 'ยืมได้ (วัน)', type: 'int', min: 1, max: 365, row: g[0] });
     F.push({ key: 'renew_max_' + g[0], group: 'loan', label: 'ต่ออายุได้ (ครั้ง)', type: 'int', min: 0, max: 20, row: g[0] });
   });
+  // creatable: Sheet ที่ติดตั้งก่อนมีค่านี้จะไม่มีแถว — หลังบ้านรุ่นใหม่สร้างแถวให้เองตอนบันทึกครั้งแรก
+  F.push({ key: 'theme_color', group: 'look', label: 'สีหลัก (หัวเว็บ ปุ่ม แถบเมนู)', type: 'theme', creatable: true, fallback: '#0B6E6E' });
   F.push(
     { key: 'fine_per_day', group: 'misc', label: 'ค่าปรับต่อวัน (บาท) — 0 = ไม่ปรับ ใช้ระงับสิทธิ์แทน', type: 'int', min: 0, max: 1000 },
     { key: 'suspend_when_overdue', group: 'misc', label: 'ระงับสิทธิ์ยืมเล่มใหม่เมื่อมีเล่มเกินกำหนด', type: 'bool' },
@@ -1852,6 +1863,25 @@
     ['ด', 'หนังสือภาพเด็กเล็ก'], ['ย', 'หนังสือเยาวชน'], ['น', 'นวนิยาย'], ['รส', 'รวมเรื่องสั้น'], ['อ', 'หนังสืออ้างอิง (ห้ามยืมออก)']].forEach(function (c) {
     F.push({ key: 'color_' + c[0], group: 'color', label: c[0] + ' ' + c[1], type: 'color' });
   });
+
+  // สีที่เลือกได้ทันที — ทุกสีเข้มพอให้ตัวหนังสือสีขาวบนหัวเว็บอ่านง่าย
+  var THEMES = [['#0B6E6E', 'เขียวหัวเป็ด'], ['#1A5FB4', 'น้ำเงิน'], ['#283593', 'กรมท่า'], ['#2E7D32', 'เขียว'], ['#6A1B9A', 'ม่วง'],
+    ['#AD1457', 'ชมพูเข้ม'], ['#B3261E', 'แดง'], ['#BF360C', 'ส้มอิฐ'], ['#5D4037', 'น้ำตาล'], ['#37474F', 'เทาเข้ม']];
+
+  /** อัตราส่วนความต่างของสีกับสีขาว (WCAG) — ต้อง ≥ 4.5 ตัวหนังสือสีขาวบนสีนี้จึงอ่านง่าย */
+  function contrastWithWhite(hex) {
+    var l = [1, 3, 5].map(function (i) {
+      var c = parseInt(hex.substr(i, 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 1.05 / (0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] + 0.05);
+  }
+  /** สีหลักที่ใช้ได้จริงจาก settings — ไม่มีค่า/ค่าเสีย/สีอ่อนเกิน → สีเดิมของระบบ */
+  function themeColor(settings) {
+    var r = check(F.filter(function (f) { return f.key === 'theme_color'; })[0], settings && settings.theme_color);
+    return r.ok && r.value ? r.value : '#0B6E6E';
+  }
+  var LOGO_MAX = 48000; // ช่องใน Google Sheet เก็บได้ 50,000 ตัวอักษร
 
   /** ตรวจค่า → { ok:true, value:'…' } หรือ { ok:false, message } (value เป็นสตริงพร้อมส่งเข้า Sheet) */
   function check(f, raw) {
@@ -1866,7 +1896,14 @@
     }
     if (f.type === 'color') return /^#[0-9a-fA-F]{6}$/.test(s) ? { ok: true, value: s.toUpperCase() } : { ok: false, message: 'สีต้องอยู่ในรูป #RRGGBB' };
     if (f.type === 'code') return /^[A-Za-z]{3}$/.test(s) ? { ok: true, value: s.toUpperCase() } : { ok: false, message: 'ต้องเป็นตัวอักษรภาษาอังกฤษ A-Z 3 ตัว' };
-    if (f.type === 'url') return /^https:\/\/[^\s"'<>]+$/.test(s) ? { ok: true, value: s } : { ok: false, message: 'ลิงก์ต้องขึ้นต้นด้วย https:// และไม่มีช่องว่าง' };
+    if (f.type === 'theme') {
+      if (!/^#[0-9a-fA-F]{6}$/.test(s)) return { ok: false, message: 'สีต้องอยู่ในรูป #RRGGBB' };
+      return contrastWithWhite(s) >= 4.5 ? { ok: true, value: s.toUpperCase() } : { ok: false, message: 'สีนี้อ่อนเกินไป ตัวหนังสือสีขาวบนหัวเว็บจะอ่านยาก เลือกสีที่เข้มขึ้น' };
+    }
+    if (f.type === 'image') {
+      if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)) return s.length <= LOGO_MAX ? { ok: true, value: s } : { ok: false, message: 'รูปใหญ่เกินไป' };
+      return /^https:\/\/[^\s"'<>]+$/.test(s) ? { ok: true, value: s } : { ok: false, message: 'ต้องเป็นรูปที่อัปโหลด หรือลิงก์ที่ขึ้นต้นด้วย https://' };
+    }
     if (f.max && s.length > f.max) return { ok: false, message: 'ยาวเกิน ' + f.max + ' ตัวอักษร' };
     return { ok: true, value: s };
   }
@@ -1878,21 +1915,22 @@
   /**
    * เทียบค่าที่กรอก (form: key → ข้อความ) กับค่าปัจจุบัน (current: key → ข้อความ)
    * opts.codesIssued: false = ยังไม่มีบาร์โค้ด แก้รหัสโรงเรียนได้ (ไม่ระบุ = ถือว่าออกแล้ว ล็อกไว้ก่อน)
-   * คืน { changes: [{key,value}], errors: {key: message} } — ข้ามช่องที่ล็อก และช่องที่ Sheet ไม่มี (ไม่มีให้แก้)
+   * คืน { changes: [{key,value}], errors: {key: message} } — ข้ามช่องที่ล็อก และช่องที่ Sheet ไม่มี (ยกเว้นช่อง creatable ที่เทียบกับค่า fallback)
    */
   function diff(current, form, opts) {
     var changes = [], errors = {};
     F.forEach(function (f) {
-      if (isLocked(f, opts) || !(f.key in form) || !(f.key in current)) return;
+      if (isLocked(f, opts) || !(f.key in form) || !(f.key in current || f.creatable)) return;
       var r = check(f, form[f.key]);
       if (!r.ok) { errors[f.key] = r.message; return; }
-      var cur = f.type === 'color' ? String(current[f.key] || '').toUpperCase() : f.type === 'bool' ? (String(current[f.key]) === 'true' ? 'true' : 'false') : String(current[f.key] === undefined ? '' : current[f.key]);
+      var c = f.key in current ? current[f.key] : f.fallback;
+      var cur = f.type === 'color' || f.type === 'theme' ? String(c || '').toUpperCase() : f.type === 'bool' ? (String(c) === 'true' ? 'true' : 'false') : String(c === undefined ? '' : c);
       if (r.value !== cur) changes.push({ key: f.key, value: r.value });
     });
     return { changes: changes, errors: errors };
   }
 
-  return { GROUPS: GROUPS, FIELDS: F, check: check, diff: diff, codesIssued: codesIssued, isLocked: isLocked };
+  return { GROUPS: GROUPS, FIELDS: F, THEMES: THEMES, LOGO_MAX: LOGO_MAX, check: check, diff: diff, codesIssued: codesIssued, isLocked: isLocked, contrastWithWhite: contrastWithWhite, themeColor: themeColor };
 });
 
 /* GHTPin — PIN ผู้ดูแล: ตรวจรูปแบบ, แฮชแบบมีเกลือ (SHA-256), ตัวจำกัดการเดา
@@ -2223,7 +2261,7 @@
   $('pinCancel').onclick = function () { pinThen = null; $('pinDlg').close(); };
   function go(t) {
     if (PROTECTED.indexOf(t) >= 0 && pinNeeded()) { askPin(function () { go(t); }); return; }
-    tab = t;
+    tab = t; themePreview = '';
     $('mainView').hidden = t !== 'loan'; $('booksView').hidden = t !== 'books'; $('membersView').hidden = t !== 'members'; $('printView').hidden = t !== 'print'; $('reportsView').hidden = t !== 'reports'; $('settingsView').hidden = t !== 'settings'; $('pinView').hidden = t !== 'settings';
     [].forEach.call($('nav').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
     render();
@@ -2301,11 +2339,25 @@
     render(); focusScan();
   });
 
+  /* ---------- หัวเว็บ: ชื่อโครงการ + ชื่อโรงเรียน โลโก้โรงเรียน และสีหลักจากหน้าตั้งค่า ---------- */
+  var brandKey = '', themePreview = ''; // themePreview = สีที่กำลังลองในหน้าตั้งค่า (ยังไม่บันทึก)
+  function renderBrand(st) {
+    var logo = GHTSettings.check({ type: 'image', optional: true }, st.school_logo_url), color = themePreview || GHTSettings.themeColor(st);
+    var key = [st.school_name, logo.ok && logo.value, color].join('|');
+    if (key === brandKey) return;
+    brandKey = key;
+    $('school').textContent = 'โครงการห้องสมุดมีชีวิตในฝัน' + (st.school_name ? ' ' + st.school_name : '');
+    var img = $('schoolLogo');
+    if (logo.ok && logo.value) { img.src = logo.value; img.hidden = false; img.onerror = function () { img.hidden = true; }; } else { img.hidden = true; img.removeAttribute('src'); }
+    document.documentElement.style.setProperty('--brand', color);
+    document.querySelector('meta[name=theme-color]').setAttribute('content', color);
+  }
+
   /* ---------- วาดหน้าจอ ---------- */
   function render() {
     if (!engine) return;
     var v = engine.view();
-    $('school').textContent = v.school;
+    renderBrand(engine.getData().settings);
     var names = ['สแกนบัตรนักเรียน', 'สแกนหนังสือ', 'เสร็จ'];
     $('steps').innerHTML = names.map(function (n, i) {
       return '<div class="step ' + (i + 1 < v.step ? 'done' : i + 1 === v.step ? 'now' : '') + '"><b>' + (i + 1 < v.step ? '✓' : i + 1) + '</b>' + n + '</div>';
@@ -3009,9 +3061,10 @@
     if (!engine) return;
     var cur = engine.getData().settings, S = GHTSettings, h = '';
     setOpts = { codesIssued: S.codesIssued(engine.getData()) };
+    themePreview = ''; renderBrand(cur);
     $('setOff').hidden = !isOffline();
     S.GROUPS.forEach(function (g) {
-      var fs = S.FIELDS.filter(function (f) { return f.group === g.id && f.key in cur; });
+      var fs = S.FIELDS.filter(function (f) { return f.group === g.id && (f.key in cur || f.creatable); });
       if (!fs.length) return;
       h += '<h2 style="margin-top:18px">' + esc(g.title) + '</h2>';
       if (g.id === 'loan') {
@@ -3021,10 +3074,13 @@
           h += '<tr><td>' + esc(row[0].rowLabel) + '</td>' + row.map(function (f) { return '<td>' + fld(f, cur[f.key]) + '</td>'; }).join('') + '</tr>';
         });
         h += '</table></div>';
+      } else if (g.id === 'look') {
+        h += fs.map(function (f) { return '<label class="f">' + esc(f.label) + '</label>' + fld(f, f.key in cur ? cur[f.key] : f.fallback) + '<small class="fe" data-e="' + f.key + '"></small>'; }).join('');
       } else if (g.id === 'color') {
         h += '<div class="grid3">' + fs.map(function (f) { return '<label class="f">' + esc(f.label) + fld(f, cur[f.key]) + '<small class="fe" data-e="' + f.key + '"></small></label>'; }).join('') + '</div>';
       } else {
         h += fs.map(function (f) {
+          if (f.type === 'image') return '<div class="f" style="margin-top:12px;font-size:15px;color:var(--muted)">' + esc(f.label) + fld(f, cur[f.key]) + '<small class="fe" data-e="' + f.key + '"></small></div>';
           return f.type === 'bool' ? '<label class="pk" style="margin-top:12px">' + fld(f, cur[f.key]) + '<span class="t">' + esc(f.label) + '</span></label>'
             : '<label class="f">' + esc(f.label) + fld(f, cur[f.key]) + '<small class="fe" data-e="' + f.key + '"></small>' + lockHint(f) + '</label>';
         }).join('');
@@ -3043,9 +3099,67 @@
     var a = ' data-k="' + f.key + '"', dis = GHTSettings.isLocked(f, setOpts) ? ' disabled' : '';
     if (f.type === 'code') return '<input type="text" maxlength="3" style="text-transform:uppercase"' + a + dis + ' value="' + esc(v) + '" autocomplete="off">';
     if (f.type === 'bool') return '<input type="checkbox"' + a + (String(v) === 'true' ? ' checked' : '') + '>';
+    if (f.type === 'theme') {
+      var c = String(v || '').toUpperCase();
+      return '<div class="swatches" data-sw="' + f.key + '">' + GHTSettings.THEMES.map(function (t) {
+        return '<button type="button" title="' + esc(t[1]) + '" aria-label="' + esc(t[1]) + '" data-c="' + t[0] + '" style="background:' + t[0] + '"' + (t[0] === c ? ' class="on"' : '') + '></button>';
+      }).join('') + '<label title="เลือกสีเอง" style="display:flex;align-items:center;gap:6px;font-size:15px">สีอื่น <input type="color"' + a + ' value="' + esc(/^#[0-9a-fA-F]{6}$/.test(c) ? c : '#0B6E6E') + '" style="width:56px;height:44px;padding:2px;border:2px solid var(--line);border-radius:10px"></label></div>';
+    }
+    if (f.type === 'image') {
+      return '<div class="logobox"><input type="hidden"' + a + ' value="' + esc(v || '') + '"><span data-prev="' + f.key + '">' + logoPreview(v) + '</span>' +
+        '<label class="btn alt small" style="display:inline-flex;align-items:center;min-height:44px">📷 เลือกรูปโลโก้…<input type="file" accept="image/*" data-up="' + f.key + '" hidden></label>' +
+        '<button type="button" class="btn alt small" data-rm="' + f.key + '" style="min-height:44px">ลบโลโก้</button></div>' +
+        '<small style="display:block">รูป PNG/JPG — ระบบย่อขนาดให้เอง พื้นหลังโปร่งใสจะดูดีที่สุด</small>';
+    }
     if (f.type === 'color') return '<input type="color"' + a + ' value="' + esc(/^#[0-9a-fA-F]{6}$/.test(v) ? v : '#9E9E9E') + '">';
     if (f.type === 'int') return '<input type="number" inputmode="numeric" min="' + f.min + '" max="' + f.max + '" step="1"' + a + ' value="' + esc(v) + '" style="width:100%;font:inherit;padding:8px;border:2px solid var(--line);border-radius:8px">';
     return '<input type="text"' + a + dis + ' value="' + esc(v) + '" autocomplete="off">';
+  }
+  function logoPreview(v) { return v ? '<img src="' + esc(v) + '" alt="โลโก้โรงเรียน">' : '<span class="none">ไม่มีโลโก้</span>'; }
+  function setLogo(key, v) {
+    $('setForm').querySelector('[data-k="' + key + '"]').value = v;
+    $('setForm').querySelector('[data-prev="' + key + '"]').innerHTML = logoPreview(v);
+  }
+  /** ย่อรูปให้ด้านยาวไม่เกิน 256px แล้วแปลงเป็น data URL ที่เล็กพอเก็บในช่องเดียวของ Sheet */
+  function shrinkLogo(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+        for (var side = 256; side >= 64; side = Math.round(side * 0.75)) {
+          var k = Math.min(1, side / Math.max(img.width, img.height));
+          cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+          ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+          var outs = [cv.toDataURL('image/png'), cv.toDataURL('image/webp', 0.9)];
+          for (var i = 0; i < outs.length; i++) if (GHTSettings.check({ type: 'image' }, outs[i]).ok) return resolve(outs[i]);
+        }
+        reject(new Error('รูปนี้ย่อให้เล็กพอไม่ได้ ลองใช้รูปที่เรียบง่ายกว่านี้'));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('เปิดไฟล์รูปนี้ไม่ได้ ลองใช้ไฟล์ PNG หรือ JPG')); };
+      img.src = url;
+    });
+  }
+  $('setForm').addEventListener('change', function (e) {
+    var up = e.target.getAttribute('data-up');
+    if (up && e.target.files[0]) {
+      var fe = $('setForm').querySelector('[data-e="' + up + '"]');
+      fe.textContent = 'กำลังย่อรูป…'; fe.style.color = '';
+      shrinkLogo(e.target.files[0]).then(function (d) { setLogo(up, d); fe.textContent = 'ได้รูปแล้ว — กด “บันทึกการตั้งค่า” เพื่อใช้จริง'; })
+        .catch(function (err) { fe.textContent = err.message; fe.style.color = 'var(--bad)'; });
+      e.target.value = '';
+    }
+    if (e.target.type === 'color' && e.target.closest('[data-sw]')) markSwatch(e.target.closest('[data-sw]'), e.target.value);
+  });
+  $('setForm').addEventListener('click', function (e) {
+    var rm = e.target.closest('[data-rm]'), sw = e.target.closest('[data-c]');
+    if (rm) setLogo(rm.getAttribute('data-rm'), '');
+    if (sw) { var box = sw.closest('[data-sw]'); box.querySelector('input[type=color]').value = sw.getAttribute('data-c').toLowerCase(); markSwatch(box, sw.getAttribute('data-c')); }
+  });
+  function markSwatch(box, c) {
+    c = String(c).toUpperCase();
+    [].forEach.call(box.querySelectorAll('[data-c]'), function (b) { b.classList.toggle('on', b.getAttribute('data-c') === c); });
+    themePreview = GHTSettings.themeColor({ theme_color: c }); renderBrand(engine.getData().settings);
   }
   function readSettingsForm() {
     var o = {}; [].forEach.call($('setForm').querySelectorAll('[data-k]'), function (el) { o[el.getAttribute('data-k')] = el.type === 'checkbox' ? String(el.checked) : el.value; });
@@ -3102,7 +3216,7 @@
       if (n >= d.changes.length) { btn.disabled = false; return sync.pull().then(function () { render(); renderSettings(); $('setMsg').textContent = 'บันทึกแล้ว ' + d.changes.length + ' ค่า ✓'; }); }
       var c = d.changes[n];
       api.call({ action: 'setSetting', key_name: c.key, value: c.value }).then(function (res) {
-        if (!res.ok) { btn.disabled = false; msg.textContent = ''; err.textContent = 'บันทึก ' + c.key + ' ไม่สำเร็จ: ' + backendMsg(res) + (n ? ' — ค่าก่อนหน้านี้ ' + n + ' ค่าถูกบันทึกแล้ว' : ''); return sync.pull(); }
+        if (!res.ok) { btn.disabled = false; msg.textContent = ''; err.textContent = 'บันทึก ' + c.key + ' ไม่สำเร็จ: ' + (res.error && res.error.code === 'NOT_FOUND' ? 'ระบบหลังบ้านรุ่นนี้ยังไม่มีค่านี้ — เปิด Google Sheet แท็บ Settings แล้วเพิ่มแถวใหม่ ช่อง key พิมพ์ ' + c.key + ' (หรืออัปเดตหลังบ้าน) แล้วบันทึกอีกครั้ง' : backendMsg(res)) + (n ? ' — ค่าก่อนหน้านี้ ' + n + ' ค่าถูกบันทึกแล้ว' : ''); return sync.pull(); }
         n++; next();
       });
     })();

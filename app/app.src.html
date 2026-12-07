@@ -19,6 +19,7 @@
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Sarabun','Noto Sans Thai','Leelawadee UI',Tahoma,sans-serif; font-size: 18px; line-height: 1.45; }
   header { background: var(--brand); color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   header .logo { width: 44px; height: 44px; border-radius: 10px; background: #fff; padding: 3px; box-sizing: border-box; flex: none; }
+  header .logo + .logo { margin-left: -6px; }
   header h1 { font-size: 22px; margin: 0; font-weight: 700; flex: 1; min-width: 220px; }
   header .school { opacity: .85; font-size: 15px; font-weight: 400; display: block; }
   .pill { border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 15px; cursor: pointer; background: #fff; color: var(--ok); font-weight: 600; }
@@ -75,7 +76,7 @@
   .empty { color: var(--muted); text-align: center; padding: 18px 0; }
 
   .who { display: flex; gap: 14px; align-items: center; }
-  .avatar { width: 64px; height: 64px; border-radius: 50%; background: #cfe8e8; color: var(--brand); display: grid; place-items: center; font-size: 28px; font-weight: 700; flex: none; }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; background: #cfe8e8; background: color-mix(in srgb, var(--brand) 20%, #fff); color: var(--brand); display: grid; place-items: center; font-size: 28px; font-weight: 700; flex: none; }
   .who .n { font-size: 22px; font-weight: 700; }
   .who .c { color: var(--muted); }
   .quota { margin: 12px 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -150,6 +151,12 @@
   table.tbl { border-collapse: collapse; width: 100%; font-size: 15px; }
   table.tbl th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 6px; }
   table.tbl td { padding: 4px 6px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .swatches button { width: 44px; height: 44px; border-radius: 10px; border: 3px solid transparent; cursor: pointer; box-shadow: inset 0 0 0 2px #fff; }
+  .swatches button.on { border-color: var(--ink); }
+  .logobox { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+  .logobox img { width: 72px; height: 72px; object-fit: contain; border: 2px solid var(--line); border-radius: 10px; background: #fff; padding: 4px; }
+  .logobox .none { width: 72px; height: 72px; border: 2px dashed var(--line); border-radius: 10px; display: grid; place-items: center; font-size: 13px; }
   small.fe { display: block; min-height: 1em; font-size: 13px; }
   .pvbox { overflow: hidden; border: 1px solid var(--line); background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
   label.rdate { margin: 0; } label.rdate input { padding: 8px 10px; font-size: 16px; }
@@ -189,6 +196,7 @@
 <body>
 <header>
   <img class="logo" src="__GHT_LOGO__" alt="มูลนิธิ Global Hope Thailand">
+  <img class="logo" id="schoolLogo" alt="โลโก้โรงเรียน" hidden>
   <h1><span class="school" id="school"></span>ยืม - คืนหนังสือ</h1>
   <nav id="nav" hidden>
     <button data-tab="loan" class="on">ยืม-คืน</button>
@@ -576,7 +584,7 @@
   $('pinCancel').onclick = function () { pinThen = null; $('pinDlg').close(); };
   function go(t) {
     if (PROTECTED.indexOf(t) >= 0 && pinNeeded()) { askPin(function () { go(t); }); return; }
-    tab = t;
+    tab = t; themePreview = '';
     $('mainView').hidden = t !== 'loan'; $('booksView').hidden = t !== 'books'; $('membersView').hidden = t !== 'members'; $('printView').hidden = t !== 'print'; $('reportsView').hidden = t !== 'reports'; $('settingsView').hidden = t !== 'settings'; $('pinView').hidden = t !== 'settings';
     [].forEach.call($('nav').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
     render();
@@ -654,11 +662,25 @@
     render(); focusScan();
   });
 
+  /* ---------- หัวเว็บ: ชื่อโครงการ + ชื่อโรงเรียน โลโก้โรงเรียน และสีหลักจากหน้าตั้งค่า ---------- */
+  var brandKey = '', themePreview = ''; // themePreview = สีที่กำลังลองในหน้าตั้งค่า (ยังไม่บันทึก)
+  function renderBrand(st) {
+    var logo = GHTSettings.check({ type: 'image', optional: true }, st.school_logo_url), color = themePreview || GHTSettings.themeColor(st);
+    var key = [st.school_name, logo.ok && logo.value, color].join('|');
+    if (key === brandKey) return;
+    brandKey = key;
+    $('school').textContent = 'โครงการห้องสมุดมีชีวิตในฝัน' + (st.school_name ? ' ' + st.school_name : '');
+    var img = $('schoolLogo');
+    if (logo.ok && logo.value) { img.src = logo.value; img.hidden = false; img.onerror = function () { img.hidden = true; }; } else { img.hidden = true; img.removeAttribute('src'); }
+    document.documentElement.style.setProperty('--brand', color);
+    document.querySelector('meta[name=theme-color]').setAttribute('content', color);
+  }
+
   /* ---------- วาดหน้าจอ ---------- */
   function render() {
     if (!engine) return;
     var v = engine.view();
-    $('school').textContent = v.school;
+    renderBrand(engine.getData().settings);
     var names = ['สแกนบัตรนักเรียน', 'สแกนหนังสือ', 'เสร็จ'];
     $('steps').innerHTML = names.map(function (n, i) {
       return '<div class="step ' + (i + 1 < v.step ? 'done' : i + 1 === v.step ? 'now' : '') + '"><b>' + (i + 1 < v.step ? '✓' : i + 1) + '</b>' + n + '</div>';
@@ -1362,9 +1384,10 @@
     if (!engine) return;
     var cur = engine.getData().settings, S = GHTSettings, h = '';
     setOpts = { codesIssued: S.codesIssued(engine.getData()) };
+    themePreview = ''; renderBrand(cur);
     $('setOff').hidden = !isOffline();
     S.GROUPS.forEach(function (g) {
-      var fs = S.FIELDS.filter(function (f) { return f.group === g.id && f.key in cur; });
+      var fs = S.FIELDS.filter(function (f) { return f.group === g.id && (f.key in cur || f.creatable); });
       if (!fs.length) return;
       h += '<h2 style="margin-top:18px">' + esc(g.title) + '</h2>';
       if (g.id === 'loan') {
@@ -1374,10 +1397,13 @@
           h += '<tr><td>' + esc(row[0].rowLabel) + '</td>' + row.map(function (f) { return '<td>' + fld(f, cur[f.key]) + '</td>'; }).join('') + '</tr>';
         });
         h += '</table></div>';
+      } else if (g.id === 'look') {
+        h += fs.map(function (f) { return '<label class="f">' + esc(f.label) + '</label>' + fld(f, f.key in cur ? cur[f.key] : f.fallback) + '<small class="fe" data-e="' + f.key + '"></small>'; }).join('');
       } else if (g.id === 'color') {
         h += '<div class="grid3">' + fs.map(function (f) { return '<label class="f">' + esc(f.label) + fld(f, cur[f.key]) + '<small class="fe" data-e="' + f.key + '"></small></label>'; }).join('') + '</div>';
       } else {
         h += fs.map(function (f) {
+          if (f.type === 'image') return '<div class="f" style="margin-top:12px;font-size:15px;color:var(--muted)">' + esc(f.label) + fld(f, cur[f.key]) + '<small class="fe" data-e="' + f.key + '"></small></div>';
           return f.type === 'bool' ? '<label class="pk" style="margin-top:12px">' + fld(f, cur[f.key]) + '<span class="t">' + esc(f.label) + '</span></label>'
             : '<label class="f">' + esc(f.label) + fld(f, cur[f.key]) + '<small class="fe" data-e="' + f.key + '"></small>' + lockHint(f) + '</label>';
         }).join('');
@@ -1396,9 +1422,67 @@
     var a = ' data-k="' + f.key + '"', dis = GHTSettings.isLocked(f, setOpts) ? ' disabled' : '';
     if (f.type === 'code') return '<input type="text" maxlength="3" style="text-transform:uppercase"' + a + dis + ' value="' + esc(v) + '" autocomplete="off">';
     if (f.type === 'bool') return '<input type="checkbox"' + a + (String(v) === 'true' ? ' checked' : '') + '>';
+    if (f.type === 'theme') {
+      var c = String(v || '').toUpperCase();
+      return '<div class="swatches" data-sw="' + f.key + '">' + GHTSettings.THEMES.map(function (t) {
+        return '<button type="button" title="' + esc(t[1]) + '" aria-label="' + esc(t[1]) + '" data-c="' + t[0] + '" style="background:' + t[0] + '"' + (t[0] === c ? ' class="on"' : '') + '></button>';
+      }).join('') + '<label title="เลือกสีเอง" style="display:flex;align-items:center;gap:6px;font-size:15px">สีอื่น <input type="color"' + a + ' value="' + esc(/^#[0-9a-fA-F]{6}$/.test(c) ? c : '#0B6E6E') + '" style="width:56px;height:44px;padding:2px;border:2px solid var(--line);border-radius:10px"></label></div>';
+    }
+    if (f.type === 'image') {
+      return '<div class="logobox"><input type="hidden"' + a + ' value="' + esc(v || '') + '"><span data-prev="' + f.key + '">' + logoPreview(v) + '</span>' +
+        '<label class="btn alt small" style="display:inline-flex;align-items:center;min-height:44px">📷 เลือกรูปโลโก้…<input type="file" accept="image/*" data-up="' + f.key + '" hidden></label>' +
+        '<button type="button" class="btn alt small" data-rm="' + f.key + '" style="min-height:44px">ลบโลโก้</button></div>' +
+        '<small style="display:block">รูป PNG/JPG — ระบบย่อขนาดให้เอง พื้นหลังโปร่งใสจะดูดีที่สุด</small>';
+    }
     if (f.type === 'color') return '<input type="color"' + a + ' value="' + esc(/^#[0-9a-fA-F]{6}$/.test(v) ? v : '#9E9E9E') + '">';
     if (f.type === 'int') return '<input type="number" inputmode="numeric" min="' + f.min + '" max="' + f.max + '" step="1"' + a + ' value="' + esc(v) + '" style="width:100%;font:inherit;padding:8px;border:2px solid var(--line);border-radius:8px">';
     return '<input type="text"' + a + dis + ' value="' + esc(v) + '" autocomplete="off">';
+  }
+  function logoPreview(v) { return v ? '<img src="' + esc(v) + '" alt="โลโก้โรงเรียน">' : '<span class="none">ไม่มีโลโก้</span>'; }
+  function setLogo(key, v) {
+    $('setForm').querySelector('[data-k="' + key + '"]').value = v;
+    $('setForm').querySelector('[data-prev="' + key + '"]').innerHTML = logoPreview(v);
+  }
+  /** ย่อรูปให้ด้านยาวไม่เกิน 256px แล้วแปลงเป็น data URL ที่เล็กพอเก็บในช่องเดียวของ Sheet */
+  function shrinkLogo(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+        for (var side = 256; side >= 64; side = Math.round(side * 0.75)) {
+          var k = Math.min(1, side / Math.max(img.width, img.height));
+          cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+          ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+          var outs = [cv.toDataURL('image/png'), cv.toDataURL('image/webp', 0.9)];
+          for (var i = 0; i < outs.length; i++) if (GHTSettings.check({ type: 'image' }, outs[i]).ok) return resolve(outs[i]);
+        }
+        reject(new Error('รูปนี้ย่อให้เล็กพอไม่ได้ ลองใช้รูปที่เรียบง่ายกว่านี้'));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('เปิดไฟล์รูปนี้ไม่ได้ ลองใช้ไฟล์ PNG หรือ JPG')); };
+      img.src = url;
+    });
+  }
+  $('setForm').addEventListener('change', function (e) {
+    var up = e.target.getAttribute('data-up');
+    if (up && e.target.files[0]) {
+      var fe = $('setForm').querySelector('[data-e="' + up + '"]');
+      fe.textContent = 'กำลังย่อรูป…'; fe.style.color = '';
+      shrinkLogo(e.target.files[0]).then(function (d) { setLogo(up, d); fe.textContent = 'ได้รูปแล้ว — กด “บันทึกการตั้งค่า” เพื่อใช้จริง'; })
+        .catch(function (err) { fe.textContent = err.message; fe.style.color = 'var(--bad)'; });
+      e.target.value = '';
+    }
+    if (e.target.type === 'color' && e.target.closest('[data-sw]')) markSwatch(e.target.closest('[data-sw]'), e.target.value);
+  });
+  $('setForm').addEventListener('click', function (e) {
+    var rm = e.target.closest('[data-rm]'), sw = e.target.closest('[data-c]');
+    if (rm) setLogo(rm.getAttribute('data-rm'), '');
+    if (sw) { var box = sw.closest('[data-sw]'); box.querySelector('input[type=color]').value = sw.getAttribute('data-c').toLowerCase(); markSwatch(box, sw.getAttribute('data-c')); }
+  });
+  function markSwatch(box, c) {
+    c = String(c).toUpperCase();
+    [].forEach.call(box.querySelectorAll('[data-c]'), function (b) { b.classList.toggle('on', b.getAttribute('data-c') === c); });
+    themePreview = GHTSettings.themeColor({ theme_color: c }); renderBrand(engine.getData().settings);
   }
   function readSettingsForm() {
     var o = {}; [].forEach.call($('setForm').querySelectorAll('[data-k]'), function (el) { o[el.getAttribute('data-k')] = el.type === 'checkbox' ? String(el.checked) : el.value; });
@@ -1455,7 +1539,7 @@
       if (n >= d.changes.length) { btn.disabled = false; return sync.pull().then(function () { render(); renderSettings(); $('setMsg').textContent = 'บันทึกแล้ว ' + d.changes.length + ' ค่า ✓'; }); }
       var c = d.changes[n];
       api.call({ action: 'setSetting', key_name: c.key, value: c.value }).then(function (res) {
-        if (!res.ok) { btn.disabled = false; msg.textContent = ''; err.textContent = 'บันทึก ' + c.key + ' ไม่สำเร็จ: ' + backendMsg(res) + (n ? ' — ค่าก่อนหน้านี้ ' + n + ' ค่าถูกบันทึกแล้ว' : ''); return sync.pull(); }
+        if (!res.ok) { btn.disabled = false; msg.textContent = ''; err.textContent = 'บันทึก ' + c.key + ' ไม่สำเร็จ: ' + (res.error && res.error.code === 'NOT_FOUND' ? 'ระบบหลังบ้านรุ่นนี้ยังไม่มีค่านี้ — เปิด Google Sheet แท็บ Settings แล้วเพิ่มแถวใหม่ ช่อง key พิมพ์ ' + c.key + ' (หรืออัปเดตหลังบ้าน) แล้วบันทึกอีกครั้ง' : backendMsg(res)) + (n ? ' — ค่าก่อนหน้านี้ ' + n + ' ค่าถูกบันทึกแล้ว' : ''); return sync.pull(); }
         n++; next();
       });
     })();

@@ -58,3 +58,29 @@ test('รหัสโรงเรียน: ยังไม่มีบาร์
   assert.equal(S.codesIssued({ copies: [{}], members: [] }), true);
   assert.equal(S.codesIssued({ copies: [], members: [{}] }), true);
 });
+
+test('โลโก้: รับรูปที่อัปโหลด (data URL png/jpeg/webp ไม่เกินขนาด) หรือลิงก์ https เท่านั้น', () => {
+  const f = S.FIELDS.find(x => x.key === 'school_logo_url');
+  assert.ok(S.check(f, 'data:image/png;base64,iVBORw0KGgo=').ok);
+  assert.ok(S.check(f, 'https://example.org/logo.png').ok);
+  assert.ok(S.check(f, '').ok);
+  for (const bad of ['data:image/svg+xml;base64,PHN2Zz4=', 'data:text/html;base64,PGI+', 'http://example.org/a.png', 'javascript:alert(1)', 'data:image/png;base64,' + 'A'.repeat(S.LOGO_MAX)])
+    assert.equal(S.check(f, bad).ok, false, bad.slice(0, 40));
+});
+
+test('สีเว็บไซต์: สีสำเร็จรูปทุกสีผ่าน สีอ่อนเกินถูกปฏิเสธ และค่าที่ใช้จริงถอยกลับเป็นสีเดิม', () => {
+  const f = S.FIELDS.find(x => x.key === 'theme_color');
+  S.THEMES.forEach(t => assert.ok(S.check(f, t[0]).ok, t[0]));
+  for (const bad of ['#FFFF00', '#FFFFFF', '#80CBC4', 'teal', '']) assert.equal(S.check(f, bad).ok, false, bad);
+  assert.equal(S.themeColor({}), '#0B6E6E');
+  assert.equal(S.themeColor({ theme_color: '#ffff00' }), '#0B6E6E');
+  assert.equal(S.themeColor({ theme_color: '#283593' }), '#283593');
+});
+
+test('สีเว็บไซต์ใน Sheet รุ่นเก่า (ยังไม่มีแถว theme_color): สีเดิมไม่ถือว่าเปลี่ยน เลือกสีใหม่จึงส่ง', () => {
+  const c = current(); delete c.theme_color;
+  const f = formOf(c); f.theme_color = '#0b6e6e';
+  assert.deepEqual(S.diff(c, f).changes, []);
+  f.theme_color = '#283593';
+  assert.deepEqual(S.diff(c, f).changes, [{ key: 'theme_color', value: '#283593' }]);
+});

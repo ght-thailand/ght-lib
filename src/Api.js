@@ -19,7 +19,10 @@
 var API_VERSION = 1; // ต้องตรงกับ api_version ใน Settings เปลี่ยนเมื่อรูปแบบเรียก/ตอบเปลี่ยนแบบไม่เข้ากัน
 var API_TZ_OFFSET_MS = 7 * 3600 * 1000; // Asia/Bangkok
 var API_PROTECTED_SETTINGS = ['schema_version', 'api_version', 'sample_data'];
-var API_CREATABLE_SETTINGS = { admin_pin_hash: 'รหัส PIN ผู้ดูแล (เก็บแบบแฮช ว่าง = ไม่ใช้ PIN — ล้างค่านี้ถ้าลืม PIN)' }; // ค่าที่สร้างแถวใหม่ให้ได้ถ้ายังไม่มี (Sheet รุ่นเก่า)
+var API_CREATABLE_SETTINGS = { // ค่าที่สร้างแถวใหม่ให้ได้ถ้ายังไม่มี (Sheet รุ่นเก่า)
+  admin_pin_hash: 'รหัส PIN ผู้ดูแล (เก็บแบบแฮช ว่าง = ไม่ใช้ PIN — ล้างค่านี้ถ้าลืม PIN)',
+  theme_color: 'สีหลักของเว็บไซต์ (หัวเว็บ ปุ่ม) ต้องเข้มพอให้ตัวหนังสือสีขาวอ่านง่าย'
+};
 var API_WRITABLE_TABLES = ['Books', 'Copies', 'Members'];
 var API_MAX_BATCH = 30;
 

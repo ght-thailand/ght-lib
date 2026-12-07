@@ -2,7 +2,8 @@
   { "key": "school_name", "value": "โรงเรียนตัวอย่าง", "description": "ชื่อโรงเรียน" },
   { "key": "school_address", "value": "", "description": "ที่อยู่โรงเรียน" },
   { "key": "school_code", "value": "PRS", "description": "รหัสโรงเรียน 3 ตัวอักษร A-Z ใช้ในรหัสบาร์โค้ด (เปลี่ยนหลังพิมพ์สติกเกอร์แล้วไม่ได้)" },
-  { "key": "school_logo_url", "value": "", "description": "ลิงก์โลโก้โรงเรียน" },
+  { "key": "school_logo_url", "value": "", "description": "โลโก้โรงเรียน (รูปที่อัปโหลดจากหน้าตั้งค่า หรือลิงก์ https://)" },
+  { "key": "theme_color", "value": "#0B6E6E", "description": "สีหลักของเว็บไซต์ (หัวเว็บ ปุ่ม) ต้องเข้มพอให้ตัวหนังสือสีขาวอ่านง่าย" },
   { "key": "academic_year", "value": "2569", "description": "ปีการศึกษาปัจจุบัน (พ.ศ.)" },
 
   { "key": "loan_max_items_kindergarten", "value": "1", "description": "อนุบาล: ยืมได้สูงสุดกี่เล่ม" },

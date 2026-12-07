@@ -264,6 +264,16 @@ test('setSetting: แก้ค่าได้ แต่ค่าที่ระ�
   assert.equal(db.t.Settings.find(s => s.key === 'admin_pin_hash').value, '');
 });
 
+test('setSetting theme_color: Sheet ที่ติดตั้งก่อนมีค่านี้ บันทึกครั้งแรกสร้างแถวให้ (ไม่ซ้ำ)', () => {
+  const db = memoryDb();
+  db.t.Settings = db.t.Settings.filter(s => s.key !== 'theme_color');
+  ok(call(db, { action: 'setSetting', key_name: 'theme_color', value: '#283593' }));
+  ok(call(db, { action: 'setSetting', key_name: 'theme_color', value: '#2E7D32' }));
+  const rows = db.t.Settings.filter(s => s.key === 'theme_color');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].value, '#2E7D32');
+});
+
 test('setSetting school_code: แก้ได้เฉพาะตอนยังไม่มีตัวเล่ม/สมาชิก และต้องเป็น A-Z 3 ตัว', () => {
   const db = memoryDb();
   const code = () => db.t.Settings.find(s => s.key === 'school_code').value;
