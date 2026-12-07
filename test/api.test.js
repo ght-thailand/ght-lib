@@ -248,14 +248,15 @@ test('upsert: ตั้งสถานะ ถูกยืม เองไม่�
   assert.equal(ok(call(db, { action: 'upsert', table: 'Copies', row: { copy_id: free.copy_id, status: 'ซ่อม', note: 'ปกติหลุด' } })).created, false);
 });
 
-test('setSetting: แก้ค่าได้ แต่ค่าที่ระบบใช้เอง/คีย์ที่ไม่มี แก้ไม่ได้', () => {
+test('setSetting: แก้ค่าได้ แต่ค่าที่ระบบใช้เอง/ชื่อผิดรูปแบบ แก้ไม่ได้', () => {
   const db = memoryDb();
   ok(call(db, { action: 'setSetting', key_name: 'school_name', value: 'โรงเรียนบ้านทดสอบ' }));
   assert.equal(db.t.Settings.find(s => s.key === 'school_name').value, 'โรงเรียนบ้านทดสอบ');
   ok(call(db, { action: 'setSetting', key_name: 'loan_days_p4_6', value: 21 }));
   assert.equal(db.t.Settings.find(s => s.key === 'loan_days_p4_6').value, '21');
   for (const k of ['schema_version', 'api_version', 'sample_data']) fail(call(db, { action: 'setSetting', key_name: k, value: '9' }), 'VALIDATION');
-  fail(call(db, { action: 'setSetting', key_name: 'nope', value: '1' }), 'NOT_FOUND');
+  for (const k of ['Bad', '1abc', 'a-b', 'a b', 'x'.repeat(41)]) fail(call(db, { action: 'setSetting', key_name: k, value: '1' }), 'VALIDATION');
+  fail(call(db, { action: 'setSetting', key_name: 'school_name', value: 'x'.repeat(50001) }), 'VALIDATION');
   // PIN: สร้างแถวให้ถ้ายังไม่มี แล้วแก้/ล้างได้
   ok(call(db, { action: 'setSetting', key_name: 'admin_pin_hash', value: 's:h' }));
   assert.equal(db.t.Settings.filter(s => s.key === 'admin_pin_hash').length, 1);
@@ -272,6 +273,18 @@ test('setSetting theme_color: Sheet ที่ติดตั้งก่อน�
   const rows = db.t.Settings.filter(s => s.key === 'theme_color');
   assert.equal(rows.length, 1);
   assert.equal(rows[0].value, '#2E7D32');
+});
+
+test('setSetting: ค่าที่หน้าเว็บรุ่นใหม่เพิ่มทีหลัง สร้างแถวใหม่ได้โดยไม่ต้องอัปเดตหลังบ้าน (ไม่ซ้ำ)', () => {
+  const db = memoryDb();
+  const before = db.t.Settings.length;
+  ok(call(db, { action: 'setSetting', key_name: 'report_footer', value: 'ก' }));
+  ok(call(db, { action: 'setSetting', key_name: 'report_footer', value: 'ข' }));
+  ok(call(db, { action: 'setSetting', key_name: 'color_ด', value: '#FFAA00' }));
+  const rows = db.t.Settings.filter(s => s.key === 'report_footer');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].value, 'ข');
+  assert.equal(db.t.Settings.length, before + 1, 'color_ด มีอยู่แล้ว ต้องแก้แถวเดิม ไม่เพิ่มแถว');
 });
 
 test('setSetting school_code: แก้ได้เฉพาะตอนยังไม่มีตัวเล่ม/สมาชิก และต้องเป็น A-Z 3 ตัว', () => {

@@ -19,10 +19,9 @@
 var API_VERSION = 1; // ต้องตรงกับ api_version ใน Settings เปลี่ยนเมื่อรูปแบบเรียก/ตอบเปลี่ยนแบบไม่เข้ากัน
 var API_TZ_OFFSET_MS = 7 * 3600 * 1000; // Asia/Bangkok
 var API_PROTECTED_SETTINGS = ['schema_version', 'api_version', 'sample_data'];
-var API_CREATABLE_SETTINGS = { // ค่าที่สร้างแถวใหม่ให้ได้ถ้ายังไม่มี (Sheet รุ่นเก่า)
-  admin_pin_hash: 'รหัส PIN ผู้ดูแล (เก็บแบบแฮช ว่าง = ไม่ใช้ PIN — ล้างค่านี้ถ้าลืม PIN)',
-  theme_color: 'สีหลักของเว็บไซต์ (หัวเว็บ ปุ่ม) ต้องเข้มพอให้ตัวหนังสือสีขาวอ่านง่าย'
-};
+// ชื่อค่าตั้งค่าที่หน้าเว็บสร้างแถวใหม่ได้ถ้า Sheet ยังไม่มี (Sheet ที่ติดตั้งก่อนมีค่านั้น) — หน้าเว็บรุ่นใหม่เพิ่มค่าได้โดยไม่ต้องอัปเดตหลังบ้าน
+var API_SETTING_NAME = /^[a-z][a-z0-9_\u0E00-\u0E7F]{0,39}$/;
+var API_MAX_SETTING_VALUE = 50000; // ช่องเดียวของ Sheet เก็บได้ 50,000 ตัวอักษร
 var API_WRITABLE_TABLES = ['Books', 'Copies', 'Members'];
 var API_MAX_BATCH = 30;
 
@@ -414,10 +413,17 @@ function apiUpsertMany_(req, ctx) {
   return { results: results };
 }
 
-/** แก้ค่าตั้งค่า — พารามิเตอร์: key_name (ชื่อค่า), value; ค่าที่ระบบใช้เอง (เวอร์ชัน ฯลฯ) แก้ไม่ได้ */
+function apiSettingDescription_(name) {
+  var defaults = typeof SETTINGS_DEFAULTS !== 'undefined' ? SETTINGS_DEFAULTS : [];
+  var d = apiFind_(defaults, 'key', name);
+  return d ? d.description : '';
+}
+
+/** แก้ค่าตั้งค่า — พารามิเตอร์: key_name (ชื่อค่า), value; ค่าที่ระบบใช้เอง (เวอร์ชัน ฯลฯ) แก้ไม่ได้, ค่าที่ยังไม่มีแถวจะสร้างให้ */
 function apiSetSetting_(req, ctx) {
   var name = apiNeed_(req, 'key_name');
   if (req.value === undefined || req.value === null) throw apiError_('BAD_REQUEST', 'ต้องระบุ value');
+  if (String(req.value).length > API_MAX_SETTING_VALUE) throw apiError_('VALIDATION', 'ค่า ' + name + ' ยาวเกิน ' + API_MAX_SETTING_VALUE + ' ตัวอักษร');
   if (API_PROTECTED_SETTINGS.indexOf(name) >= 0) throw apiError_('VALIDATION', name + ' เป็นค่าที่ระบบใช้เอง แก้ไม่ได้');
   if (name === 'school_code') {
     // บาร์โค้ดทุกใบมีรหัสโรงเรียนฝังอยู่ — เปลี่ยนหลังออกบาร์โค้ดแล้ว สติกเกอร์/บัตรเดิมจะสแกนไม่ผ่าน
@@ -426,8 +432,8 @@ function apiSetSetting_(req, ctx) {
     if (ctx.db.read('Copies').length || ctx.db.read('Members').length) throw apiError_('VALIDATION', 'มีตัวเล่มหรือสมาชิกในระบบแล้ว เปลี่ยนรหัสโรงเรียนไม่ได้ (บาร์โค้ดที่ออกไปแล้วจะใช้ไม่ได้)');
   }
   if (!apiFind_(ctx.db.read('Settings'), 'key', name)) {
-    if (!API_CREATABLE_SETTINGS[name]) throw apiError_('NOT_FOUND', 'ไม่มีค่าตั้งค่า ' + name);
-    ctx.db.append('Settings', { key: name, value: String(req.value), description: API_CREATABLE_SETTINGS[name] });
+    if (!API_SETTING_NAME.test(name)) throw apiError_('VALIDATION', 'ชื่อค่าตั้งค่า ' + name + ' ไม่ถูกรูปแบบ (a-z ตัวเลข _ หรือตัวอักษรไทย ยาวไม่เกิน 40 ตัว)');
+    ctx.db.append('Settings', { key: name, value: String(req.value), description: apiSettingDescription_(name) });
   } else ctx.db.update('Settings', 'key', name, { value: String(req.value) });
   apiLog_(ctx, req.handled_by, 'setting', 'Settings:' + name, String(req.value));
   return { key: name, value: String(req.value) };

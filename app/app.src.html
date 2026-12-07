@@ -1539,7 +1539,7 @@
       if (n >= d.changes.length) { btn.disabled = false; return sync.pull().then(function () { render(); renderSettings(); $('setMsg').textContent = 'บันทึกแล้ว ' + d.changes.length + ' ค่า ✓'; }); }
       var c = d.changes[n];
       api.call({ action: 'setSetting', key_name: c.key, value: c.value }).then(function (res) {
-        if (!res.ok) { btn.disabled = false; msg.textContent = ''; err.textContent = 'บันทึก ' + c.key + ' ไม่สำเร็จ: ' + (res.error && res.error.code === 'NOT_FOUND' ? 'ระบบหลังบ้านรุ่นนี้ยังไม่มีค่านี้ — เปิด Google Sheet แท็บ Settings แล้วเพิ่มแถวใหม่ ช่อง key พิมพ์ ' + c.key + ' (หรืออัปเดตหลังบ้าน) แล้วบันทึกอีกครั้ง' : backendMsg(res)) + (n ? ' — ค่าก่อนหน้านี้ ' + n + ' ค่าถูกบันทึกแล้ว' : ''); return sync.pull(); }
+        if (!res.ok) { btn.disabled = false; msg.textContent = ''; err.textContent = 'บันทึก ' + c.key + ' ไม่สำเร็จ: ' + (res.error && res.error.code === 'NOT_FOUND' ? 'ระบบหลังบ้านรุ่นนี้ยังไม่มีค่านี้ — เปิด Google Sheet แท็บ Settings แล้วเพิ่มแถวใหม่ ช่อง key พิมพ์ ' + c.key + ' แล้วบันทึกอีกครั้ง (หรืออัปเดตหลังบ้านครั้งเดียว แล้วจะไม่เจอข้อความนี้อีก)' : backendMsg(res)) + (n ? ' — ค่าก่อนหน้านี้ ' + n + ' ค่าถูกบันทึกแล้ว' : ''); return sync.pull(); }
         n++; next();
       });
     })();
