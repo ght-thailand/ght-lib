@@ -15,6 +15,7 @@ function onOpen() {
     .addItem('รหัสเชื่อมต่อ (API)', 'showApiKey')
     .addItem('ลิงก์สำหรับเครื่องในห้องสมุด', 'showDeviceLink')
     .addItem('สำรองข้อมูลตอนนี้', 'backupNow')
+    .addItem('อัปเดตระบบ', 'updateSystem')
     .addSeparator()
     .addItem('ล้างข้อมูลตัวอย่าง', 'clearSampleData')
     .addToUi();
