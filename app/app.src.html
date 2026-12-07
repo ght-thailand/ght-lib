@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0b6e6e">
 <title>ยืม-คืนหนังสือ — ระบบห้องสมุดมีชีวิตในฝัน</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="__GHT_LOGO__">
+<link rel="apple-touch-icon" href="ght-logo.png">
 <!-- ไฟล์นี้สร้างจาก app/app.src.html + app/core.js ด้วย node scripts/build-app.js — อย่าแก้ app.html ด้วยมือ -->
 <style>
   :root {
@@ -16,6 +18,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Sarabun','Noto Sans Thai','Leelawadee UI',Tahoma,sans-serif; font-size: 18px; line-height: 1.45; }
   header { background: var(--brand); color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header .logo { width: 44px; height: 44px; border-radius: 10px; background: #fff; padding: 3px; box-sizing: border-box; flex: none; }
   header h1 { font-size: 22px; margin: 0; font-weight: 700; flex: 1; min-width: 220px; }
   header .school { opacity: .85; font-size: 15px; font-weight: 400; display: block; }
   .pill { border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 15px; cursor: pointer; background: #fff; color: var(--ok); font-weight: 600; }
@@ -185,6 +188,7 @@
 </head>
 <body>
 <header>
+  <img class="logo" src="__GHT_LOGO__" alt="มูลนิธิ Global Hope Thailand">
   <h1><span class="school" id="school"></span>ยืม - คืนหนังสือ</h1>
   <nav id="nav" hidden>
     <button data-tab="loan" class="on">ยืม-คืน</button>

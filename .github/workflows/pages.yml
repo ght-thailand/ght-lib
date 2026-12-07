@@ -29,7 +29,7 @@ jobs:
       - name: รวมไฟล์หน้าเว็บ
         run: |
           mkdir _site
-          cp app/app.html app/sw.js app/manifest.webmanifest _site/
+          cp app/app.html app/sw.js app/manifest.webmanifest app/ght-logo.png _site/
           cp app/app.html _site/index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

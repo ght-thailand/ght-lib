@@ -15,7 +15,8 @@ function build(root) {
   for (const [n, t] of [['core.js', core], ['registry.js', reg], ['barcodes.js', bar], ['print.js', prn], ['settings.js', set], ['pin.js', pin], ['reports.js', rep]]) if (t.includes('</script')) throw new Error(n + ' มี </script ซึ่งจะทำให้หน้าเว็บพัง');
   return src.replace('/*__CORE__*/', () => core).replace('/*__REGISTRY__*/', () => reg)
     .replace('/*__BARCODES__*/', () => bar).replace('/*__PRINT__*/', () => prn).replace('/*__SETTINGS__*/', () => set).replace('/*__PIN__*/', () => pin)
-    .replace('/*__REPORTS__*/', () => rep);
+    .replace('/*__REPORTS__*/', () => rep)
+    .replaceAll('__GHT_LOGO__', 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'app/ght-logo-128.png')).toString('base64'));
 }
 
 if (require.main === module) {

@@ -103,6 +103,10 @@ def new_doc(title):
     border = d.styles['Title'].element.pPr.find(qn('w:pBdr'))
     if border is not None:
         d.styles['Title'].element.pPr.remove(border)
+    s.header_distance = Cm(0.6)
+    head = s.header.paragraphs[0]
+    head.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    head.add_run().add_picture(str(DOCS / 'img/ght-logo.png'), width=Cm(1.2))
     foot = s.footer.paragraphs[0]
     foot.add_run(thai(title) + ' · หน้า ')
     field(foot, 'PAGE')
