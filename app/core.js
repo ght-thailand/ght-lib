@@ -283,14 +283,14 @@
   function createSync(deps) {
     var api = deps.api, store = deps.store, engine = deps.engine, now = deps.now || function () { return new Date(); };
     var queue = [], failed = [];
-    var st = { online: null, authError: false, versionMismatch: false, lastSync: 0, busy: false };
+    var st = { online: null, authError: false, versionMismatch: false, backendBuild: 0, lastSync: 0, busy: false };
     var listeners = [];
     var flushing = null;
 
     function changed() { listeners.forEach(function (fn) { try { fn(status()); } catch (e) { /* ผู้ฟังพังไม่ควรทำให้คิวพัง */ } }); }
     function status() {
       return { online: st.online, pending: queue.length, failed: failed.slice(), authError: st.authError,
-        versionMismatch: st.versionMismatch, lastSync: st.lastSync, busy: st.busy };
+        versionMismatch: st.versionMismatch, backendBuild: st.backendBuild, lastSync: st.lastSync, busy: st.busy };
     }
     function persist() { return Promise.all([store.set('queue', queue), store.set('failed', failed)]); }
 
@@ -360,6 +360,7 @@
         }
         st.authError = false;
         st.versionMismatch = res.api_version !== SUPPORTED_API_VERSION;
+        st.backendBuild = res.backend_build || 1;   // หลังบ้านก่อนมีเลขรุ่น (ก่อน ธ.ค. 2569) = 1
         if (queue.length) { changed(); return false; }   // ระหว่างรอมีรายการใหม่เข้าคิว ข้อมูลนี้เก่าไปแล้ว
         st.lastSync = now().getTime();
         engine.setData(res.data);

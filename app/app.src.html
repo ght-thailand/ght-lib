@@ -117,6 +117,9 @@
   label.f select, label.f textarea { display: block; width: 100%; font: inherit; font-size: 17px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; margin-top: 4px; color: var(--ink); background: #fff; }
   label.f textarea { min-height: 90px; font-size: 15px; }
   dialog.wide { max-width: min(760px, 96vw); max-height: 94vh; overflow: auto; }
+  ol.upd { padding-left: 22px; line-height: 1.6; } ol.upd li { margin-bottom: 10px; }
+  .updf { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  kbd { border: 1px solid var(--line, #ccc); border-radius: 4px; padding: 0 4px; font: inherit; font-size: .9em; }
   dialog h4 { margin: 16px 0 4px; font-size: 16px; color: var(--muted); }
   .copyrow { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 6px; align-items: center; margin-top: 6px; font-size: 15px; }
   .copyrow select, .copyrow input { font: inherit; font-size: 15px; padding: 6px 8px; border: 2px solid var(--line); border-radius: 8px; width: 100%; min-width: 0; }
@@ -339,6 +342,7 @@
 <section class="reg" id="settingsView" hidden>
   <div class="card">
     <div class="offline-note" id="setOff" hidden>ตอนนี้ออฟไลน์ — ดูค่าได้ แต่บันทึกต้องต่ออินเทอร์เน็ต</div>
+    <div id="backendBox"></div>
     <div id="setForm"></div>
     <div class="err" id="setErr"></div>
     <div class="toolbar" style="margin-top:14px">
@@ -471,6 +475,24 @@
   <div class="row"><button class="btn small" id="pinOk">ตกลง</button><button class="btn small alt" id="pinCancel">ยกเลิก</button></div>
 </dialog>
 
+<dialog id="updDlg" class="wide">
+  <h3>อัปเดตระบบหลังบ้าน</h3>
+  <div class="hint" style="margin-top:0">ทำบนคอมพิวเตอร์ ใช้บัญชี Google ที่เป็นเจ้าของไฟล์ห้องสมุด ใช้เวลาประมาณ 10 นาที ข้อมูลในตารางไม่หายและลิงก์เดิมใช้ต่อได้</div>
+  <ol class="upd">
+    <li>เปิด Google Sheet ของห้องสมุด → เมนู <b>ส่วนขยาย</b> → <b>Apps Script</b></li>
+    <li>คัดลอกโค้ดทีละไฟล์ แล้ววางทับของเดิม: กดปุ่มคัดลอกด้านล่าง → ในหน้า Apps Script คลิกชื่อไฟล์เดียวกันทางซ้าย → คลิกในโค้ด กด <kbd>Ctrl</kbd>+<kbd>A</kbd> แล้ว <kbd>Ctrl</kbd>+<kbd>V</kbd>
+      <div class="hint">ถ้าไม่มีไฟล์ชื่อนั้น กด <b>+</b> ข้างคำว่า "ไฟล์" → <b>สคริปต์</b> แล้วตั้งชื่อตามที่เห็น (ไม่ต้องพิมพ์ .gs) · ไฟล์ appsscript.json ซ่อนอยู่ ให้เปิดที่ ⚙ การตั้งค่าโปรเจกต์ → ติ๊ก "แสดงไฟล์ Manifest appsscript.json"</div>
+      <div id="updFiles"></div></li>
+    <li>กด <kbd>Ctrl</kbd>+<kbd>S</kbd> บันทึก</li>
+    <li>กดปุ่มสีน้ำเงิน <b>ทำให้ใช้งานได้</b> (มุมขวาบน) → <b>จัดการการทำให้ใช้งานได้</b> → กดไอคอนดินสอ ✏ → ช่องเวอร์ชันเลือก <b>เวอร์ชันใหม่</b> → <b>ทำให้ใช้งานได้</b>
+      <div class="hint">ห้ามกด "การทำให้ใช้งานได้รายการใหม่" เพราะจะได้ลิงก์ใหม่ และทุกเครื่องต้องเชื่อมต่อใหม่ · ถ้า Google ขอสิทธิ์ ให้กดอนุญาต</div></li>
+    <li>กลับมาที่หน้านี้ แล้วกด <b>ตรวจอีกครั้ง</b></li>
+  </ol>
+  <div class="hint">ไม่สะดวกทำเอง: แชร์ไฟล์ห้องสมุดให้มูลนิธิเป็นผู้แก้ไข แล้วมูลนิธิอัปเดตให้ (มูลนิธิจะเห็นข้อมูลในไฟล์ด้วย)</div>
+  <div class="err" id="updErr"></div>
+  <div class="row"><button class="btn small" id="updCheck">ตรวจอีกครั้ง</button><button class="btn small alt" id="updClose">ปิด</button><span class="hint" id="updMsg"></span></div>
+</dialog>
+
 <dialog id="infoDlg" class="wide">
   <h3 id="infoTitle"></h3>
   <div id="infoBody"></div>
@@ -546,6 +568,7 @@
     var api = C.createApiClient({ url: config.url, key: config.key });
     sync = C.createSync({ api: api, store: store, engine: engine });
     sync.onChange(function () { renderNet(); if ($('statusDlg').open) renderStatus(); });
+    loadLatestBackend();
     return sync.load().then(function () { sync.pull().then(render); render(); });
   }
 
@@ -736,6 +759,7 @@
     $('statusKv').innerHTML = '<dt>การเชื่อมต่อ</dt><dd>' + (s.online === true ? 'ออนไลน์' : s.online === false ? 'ออฟไลน์' : 'กำลังตรวจสอบ') + '</dd>' +
       '<dt>รอส่งขึ้นระบบ</dt><dd>' + s.pending + ' รายการ</dd><dt>ดึงข้อมูลล่าสุด</dt><dd>' + esc(last) + '</dd><dt>เครื่องนี้</dt><dd>' + esc(device) + '</dd>' +
       (s.authError ? '<dt>ปัญหา</dt><dd style="color:var(--bad)">รหัสเชื่อมต่อใช้ไม่ได้ (อาจถูกสร้างใหม่) — กด "ตั้งค่าการเชื่อมต่อ"</dd>' : '') +
+      (s.backendBuild ? '<dt>ระบบหลังบ้าน</dt><dd>รุ่น ' + s.backendBuild + (latestBackend && s.backendBuild < latestBackend.build ? ' (มีรุ่น ' + latestBackend.build + ' แล้ว ดูขั้นตอนอัปเดตในแท็บตั้งค่า)' : '') + '</dd>' : '') +
       (s.versionMismatch ? '<dt>ปัญหา</dt><dd style="color:var(--bad)">ระบบหลังบ้านเป็นรุ่นที่หน้าเว็บนี้ไม่รองรับ แจ้งผู้ดูแล</dd>' : '');
     $('failList').innerHTML = s.failed.length ? '<h3 style="margin-top:14px">รายการที่บันทึกไม่ได้</h3>' + s.failed.map(function (f) {
       var o = f.op, what = (o.type === 'borrow' ? 'ยืม ' : 'คืน ') + o.copy_id + (o.member_id ? ' โดย ' + o.member_id : '');
@@ -800,7 +824,7 @@
   function backendMsg(res) {
     if (res.network) return 'ติดต่อระบบไม่ได้ — ตรวจอินเทอร์เน็ต หรือระบบตอบช้า (ถ้าเพิ่งกดบันทึก ให้ตรวจรายการก่อนกดซ้ำ)';
     var c = res.error && res.error.code;
-    return c === 'UNKNOWN_ACTION' ? 'ระบบหลังบ้านยังเป็นรุ่นเก่า (ไม่รองรับการเพิ่มหลายรายการ) — ต้องอัปเดตหลังบ้านก่อน' : c === 'UNAUTHORIZED' ? 'รหัสเชื่อมต่อใช้ไม่ได้' : (res.error && res.error.message) || 'เกิดข้อผิดพลาด';
+    return c === 'UNKNOWN_ACTION' ? 'ระบบหลังบ้านยังเป็นรุ่นเก่า (ไม่รองรับการเพิ่มหลายรายการ) — อัปเดตหลังบ้านก่อน ดูขั้นตอนในแท็บตั้งค่า' : c === 'UNAUTHORIZED' ? 'รหัสเชื่อมต่อใช้ไม่ได้' : (res.error && res.error.message) || 'เกิดข้อผิดพลาด';
   }
   function download(name, text) {
     var a = document.createElement('a');
@@ -1380,8 +1404,60 @@
   $('repPrint').onclick = function () { doPrint([$('repOut').innerHTML]); };
 
   /* ---------- ตั้งค่า ---------- */
+  /* ---------- อัปเดตหลังบ้าน: เทียบรุ่นกับ backend.json ส่วนกลาง แล้วพาครูคัดลอกโค้ดไปวางเอง ---------- */
+  var latestBackend = null;
+  function loadLatestBackend() {
+    return fetch('backend.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (b) { if (b && b.build && b.files) latestBackend = b; }, function () { /* ออฟไลน์: ใช้ที่โหลดไว้ */ });
+  }
+  function renderBackend() {
+    var box = $('backendBox'), cur = sync ? sync.status().backendBuild : 0;
+    if (!latestBackend || !cur) { box.innerHTML = ''; return; }
+    box.innerHTML = cur < latestBackend.build
+      ? '<div class="offline-note">มีระบบหลังบ้านรุ่นใหม่ (รุ่น ' + latestBackend.build + ' ของโรงเรียนเป็นรุ่น ' + cur + ') อัปเดตแล้วความสามารถใหม่จึงจะใช้ได้ครบ ' +
+        '<button class="btn small" id="updOpen">ดูขั้นตอนอัปเดต</button></div>'
+      : '<div class="hint" style="margin:0 0 8px">ระบบหลังบ้านเป็นรุ่นล่าสุด (รุ่น ' + cur + ')</div>';
+    var b = $('updOpen'); if (b) b.onclick = openUpdate;
+  }
+  function copyText(t) {
+    function legacy() {
+      var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      $('updDlg').appendChild(ta); ta.select();
+      var ok = document.execCommand('copy'); ta.remove();
+      if (!ok) throw new Error('copy');
+    }
+    return navigator.clipboard ? navigator.clipboard.writeText(t).catch(legacy) : Promise.resolve().then(legacy);
+  }
+  function openUpdate() {
+    $('updErr').textContent = ''; $('updMsg').textContent = '';
+    $('updFiles').innerHTML = '<div class="updf">' + latestBackend.files.map(function (f, i) {
+      return '<button class="btn small alt" data-i="' + i + '">📋 ' + esc(f.name) + '</button>';
+    }).join('') + '</div>';
+    Array.prototype.forEach.call($('updFiles').querySelectorAll('button'), function (btn) {
+      var f = latestBackend.files[+btn.getAttribute('data-i')];
+      btn.onclick = function () {
+        copyText(f.source).then(function () { btn.textContent = '✓ ' + f.name + ' คัดลอกแล้ว'; btn.className = 'btn small'; },
+          function () { $('updErr').textContent = 'คัดลอกไม่ได้ ลองใช้ Chrome บนคอมพิวเตอร์'; });
+      };
+    });
+    $('updDlg').showModal();
+  }
+  $('updClose').onclick = function () { $('updDlg').close(); };
+  $('updCheck').onclick = function () {
+    var btn = $('updCheck'); btn.disabled = true; $('updErr').textContent = ''; $('updMsg').textContent = 'กำลังตรวจ…';
+    Promise.all([sync.flush().then(function (ok) { return ok ? ok : sync.pull(); }), loadLatestBackend()]).then(function (r) {
+      var ok = r[0];
+      btn.disabled = false; $('updMsg').textContent = '';
+      var cur = sync.status().backendBuild;
+      if (!ok) $('updErr').textContent = 'ติดต่อหลังบ้านไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง';
+      else if (cur >= latestBackend.build) { $('updMsg').textContent = 'อัปเดตเรียบร้อย ✓ (รุ่น ' + cur + ')'; renderBackend(); }
+      else $('updErr').textContent = 'หลังบ้านยังเป็นรุ่น ' + cur + ' ตรวจว่าบันทึกครบทุกไฟล์ และในข้อ 4 เลือก "เวอร์ชันใหม่" แล้ว';
+    });
+  };
+
   function renderSettings() {
     if (!engine) return;
+    renderBackend(); loadLatestBackend().then(renderBackend);
     var cur = engine.getData().settings, S = GHTSettings, h = '';
     setOpts = { codesIssued: S.codesIssued(engine.getData()) };
     themePreview = ''; renderBrand(cur);
@@ -1539,7 +1615,7 @@
       if (n >= d.changes.length) { btn.disabled = false; return sync.pull().then(function () { render(); renderSettings(); $('setMsg').textContent = 'บันทึกแล้ว ' + d.changes.length + ' ค่า ✓'; }); }
       var c = d.changes[n];
       api.call({ action: 'setSetting', key_name: c.key, value: c.value }).then(function (res) {
-        if (!res.ok) { btn.disabled = false; msg.textContent = ''; err.textContent = 'บันทึก ' + c.key + ' ไม่สำเร็จ: ' + (res.error && res.error.code === 'NOT_FOUND' ? 'ระบบหลังบ้านรุ่นนี้ยังไม่มีค่านี้ — เปิด Google Sheet แท็บ Settings แล้วเพิ่มแถวใหม่ ช่อง key พิมพ์ ' + c.key + ' แล้วบันทึกอีกครั้ง (หรืออัปเดตหลังบ้านครั้งเดียว แล้วจะไม่เจอข้อความนี้อีก)' : backendMsg(res)) + (n ? ' — ค่าก่อนหน้านี้ ' + n + ' ค่าถูกบันทึกแล้ว' : ''); return sync.pull(); }
+        if (!res.ok) { btn.disabled = false; msg.textContent = ''; err.textContent = 'บันทึก ' + c.key + ' ไม่สำเร็จ: ' + (res.error && res.error.code === 'NOT_FOUND' ? 'ระบบหลังบ้านรุ่นนี้ยังไม่มีค่านี้ — เปิด Google Sheet แท็บ Settings แล้วเพิ่มแถวใหม่ ช่อง key พิมพ์ ' + c.key + ' แล้วบันทึกอีกครั้ง (หรืออัปเดตหลังบ้านตามขั้นตอนด้านบนครั้งเดียว แล้วจะไม่เจอข้อความนี้อีก)' : backendMsg(res)) + (n ? ' — ค่าก่อนหน้านี้ ' + n + ' ค่าถูกบันทึกแล้ว' : ''); return sync.pull(); }
         n++; next();
       });
     })();

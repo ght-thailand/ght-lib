@@ -28,11 +28,12 @@ const res = await fetch(URL, {
   headers: { 'Content-Type': 'text/plain;charset=utf-8' },
   body: JSON.stringify({ action: 'sync', key: API_KEY })
 });
-const out = await res.json();   // { ok, api_version, data | error }
+const out = await res.json();   // { ok, api_version, backend_build, data | error }
 ```
 
-คำตอบ: `{ ok: true, api_version: 1, data: ... }` หรือ
-`{ ok: false, api_version: 1, error: { code, message, details } }`
+คำตอบ: `{ ok: true, api_version: 1, backend_build: 2, data: ... }` หรือ
+`{ ok: false, api_version: 1, backend_build: 2, error: { code, message, details } }`
+`backend_build` คือรุ่นของโค้ดหลังบ้าน (`BACKEND_BUILD` ใน `src/Api.js`) เพิ่มทุกครั้งที่ `src/` เปลี่ยน หลังบ้านก่อนธันวาคม 2569 ไม่ตอบค่านี้ (หน้าเว็บถือเป็นรุ่น 1) ต่างจาก `api_version` ที่เปลี่ยนเฉพาะเมื่อรูปแบบเรียก/ตอบเปลี่ยนแบบไม่เข้ากัน
 หน้าเว็บควรเรียก `ping` ก่อน และเทียบ `api_version` กับที่ตัวเองรองรับ
 
 ## Actions
@@ -41,7 +42,7 @@ const out = await res.json();   // { ok, api_version, data | error }
 
 | action | พารามิเตอร์ | ผล |
 |---|---|---|
-| `ping` | – | `api_version`, `schema_version`, `server_time` (ไม่ต้องมี key) |
+| `ping` | – | `api_version`, `backend_build`, `schema_version`, `server_time` (ไม่ต้องมี key) |
 | `sync` | – | `settings`, `books`, `copies`, `members`, `loans` (เฉพาะที่ยังไม่คืน) — สมาชิกที่รูปฝังเป็น `data:` จะได้ `photo_url: ''` และ `photo_tag` แทน (ดูหมายเหตุ) |
 | `photos` | `member_ids` (ไม่เกิน 50) | `{ photos: {member_id: photo_url}, tags: {member_id: photo_tag} }` เฉพาะคนที่มีรูป |
 | `history` | `from`, `to` (YYYY-MM-DD รวมปลายทั้งสองข้าง) | `{ from, to, server_time, loans }` — ทุกรายการที่**ยืม**ในช่วงนั้น ทั้งคืนแล้วและยังไม่คืน (สถานะเกินกำหนดคำนวณตอนอ่าน) ใช้ทำรายงาน การนับทำที่หน้าเว็บ |

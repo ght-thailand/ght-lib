@@ -12,11 +12,12 @@
  * db  = { read(table)->[row], append(table,row), update(table,keyField,keyValue,patch)->bool,
  *         lock(fn)->fn(), getProp(name) }   (อะแดปเตอร์จริงอยู่ที่ SheetsDb.js)
  *
- * รูปแบบเรียก:  { action, key, ...พารามิเตอร์ }  →  { ok, api_version, data | error:{code,message,details} }
+ * รูปแบบเรียก:  { action, key, ...พารามิเตอร์ }  →  { ok, api_version, backend_build, data | error:{code,message,details} }
  * วันที่เป็นข้อความ ISO: date = 'YYYY-MM-DD', datetime = 'YYYY-MM-DDTHH:mm:ss+07:00'
  */
 
 var API_VERSION = 1; // ต้องตรงกับ api_version ใน Settings เปลี่ยนเมื่อรูปแบบเรียก/ตอบเปลี่ยนแบบไม่เข้ากัน
+var BACKEND_BUILD = 2; // รุ่นของโค้ดหลังบ้าน เพิ่มทีละ 1 ทุกครั้งที่แก้ src/ (หน้าเว็บใช้บอกโรงเรียนว่ามีรุ่นใหม่) แล้วรัน node scripts/build-backend-bundle.js --record
 var API_TZ_OFFSET_MS = 7 * 3600 * 1000; // Asia/Bangkok
 var API_PROTECTED_SETTINGS = ['schema_version', 'api_version', 'sample_data'];
 // ชื่อค่าตั้งค่าที่หน้าเว็บสร้างแถวใหม่ได้ถ้า Sheet ยังไม่มี (Sheet ที่ติดตั้งก่อนมีค่านั้น) — หน้าเว็บรุ่นใหม่เพิ่มค่าได้โดยไม่ต้องอัปเดตหลังบ้าน
@@ -43,12 +44,12 @@ function apiHandle(req, ctx) {
     if (!handler) throw apiError_('UNKNOWN_ACTION', 'ไม่รู้จัก action: ' + req.action);
     if (!handler.open) apiAuth_(req, ctx);
     var data = handler.write ? ctx.db.lock(function () { return handler.run(req, ctx); }) : handler.run(req, ctx);
-    return { ok: true, api_version: API_VERSION, data: data };
+    return { ok: true, api_version: API_VERSION, backend_build: BACKEND_BUILD, data: data };
   } catch (e) {
     if (e && e.apiCode) {
-      return { ok: false, api_version: API_VERSION, error: { code: e.apiCode, message: e.message, details: e.details } };
+      return { ok: false, api_version: API_VERSION, backend_build: BACKEND_BUILD, error: { code: e.apiCode, message: e.message, details: e.details } };
     }
-    return { ok: false, api_version: API_VERSION, error: { code: 'INTERNAL', message: String(e && e.message || e) } };
+    return { ok: false, api_version: API_VERSION, backend_build: BACKEND_BUILD, error: { code: 'INTERNAL', message: String(e && e.message || e) } };
   }
 }
 
@@ -174,7 +175,7 @@ var API_ACTIONS_ = {
 /** ไม่ต้องใช้รหัสเชื่อมต่อ — ให้หน้าเว็บตรวจเวอร์ชันหลังบ้านก่อนทำอย่างอื่น */
 function apiPing_(req, ctx) {
   var s = apiSettings_(ctx.db);
-  return { api_version: API_VERSION, schema_version: Number(s.schema_version || 0), server_time: apiIso_(ctx.now) };
+  return { api_version: API_VERSION, backend_build: BACKEND_BUILD, schema_version: Number(s.schema_version || 0), server_time: apiIso_(ctx.now) };
 }
 
 /** ดึงข้อมูลทั้งหมดที่หน้าจอยืม-คืนต้องใช้ ไปเก็บใน IndexedDB (Loans เฉพาะที่ยังไม่คืน) */

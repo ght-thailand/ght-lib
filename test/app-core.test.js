@@ -276,3 +276,16 @@ test('ตัวเรียก Web App: ส่ง text/plain พร้อมร�
   const html = core.createApiClient({ url: 'u', key: 'k', fetch: async () => ({ text: async () => '<html>Error 411</html>' }) });
   assert.equal((await html.call({ action: 'sync' })).network, true);
 });
+
+test('รุ่นหลังบ้าน: จำจากคำตอบ sync, หลังบ้านเก่าที่ไม่ตอบเลขรุ่น = 1', async () => {
+  const { sync } = rig();
+  await sync.pull();
+  const bundle = require('../scripts/build-backend-bundle.js');
+  assert.equal(sync.status().backendBuild, bundle.backendBuild(bundle.readSrc()));
+  const db = memoryDb(NOW);
+  const old = { call: req => { const r = apiHandle({ key: KEY, ...req }, { db, now: clock }); delete r.backend_build; return Promise.resolve(r); } };
+  const engine = core.createEngine({ now: () => clock, newLoanId: () => 'x', device: 'd' });
+  const s2 = core.createSync({ api: old, store: core.memoryStore(), engine, now: () => clock });
+  await s2.pull();
+  assert.equal(s2.status().backendBuild, 1);
+});

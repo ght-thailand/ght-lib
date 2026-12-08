@@ -21,7 +21,7 @@ function doPost(e) {
   try {
     req = JSON.parse(e.postData.contents);
   } catch (err) {
-    return jsonOut_({ ok: false, api_version: API_VERSION, error: { code: 'BAD_REQUEST', message: 'ข้อมูลที่ส่งมาไม่ใช่ JSON' } });
+    return jsonOut_({ ok: false, api_version: API_VERSION, backend_build: BACKEND_BUILD, error: { code: 'BAD_REQUEST', message: 'ข้อมูลที่ส่งมาไม่ใช่ JSON' } });
   }
   return jsonOut_(apiHandle(req, apiContext_()));
 }

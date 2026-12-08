@@ -3,6 +3,7 @@
 //   node scripts/mock-api.js [พอร์ต]   → เปิด http://localhost:8787/
 //   เปิดหน้าด้วยลิงก์:  http://localhost:8787/#u=http://localhost:8787/exec&k=secret-key
 //   จำลองเน็ตหลุด:      GET /__offline?on=1   (กลับมา: on=0)
+//   จำลองว่ามีหลังบ้านรุ่นใหม่: GET /__latest?build=99   (backend.json ตอบรุ่นนี้)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -11,15 +12,24 @@ Object.assign(global, require('../src/Barcode.js'));
 const { apiHandle } = require('../src/Api.js');
 const { memoryDb, KEY } = require('../test/support/memory-db.js');
 const { build } = require('./build-app.js');
+const { buildBundle } = require('./build-backend-bundle.js');
 
 const port = Number(process.argv[2]) || 8787;
 const db = memoryDb(new Date());
 let offline = false;
+let latestBuild = null;
 const cors = { 'Access-Control-Allow-Origin': '*' };
 
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/__offline') { offline = url.searchParams.get('on') === '1'; res.end('offline=' + offline); return; }
+  if (url.pathname === '/__latest') { latestBuild = Number(url.searchParams.get('build')) || null; res.end('latest=' + latestBuild); return; }
+  if (url.pathname === '/backend.json') {
+    const b = buildBundle('mock');
+    if (latestBuild) b.build = latestBuild;
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify(b));
+  }
   if (url.pathname === '/exec') {
     if (offline) return req.destroy();
     let body = '';
