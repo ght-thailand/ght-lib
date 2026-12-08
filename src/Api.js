@@ -196,6 +196,7 @@ function apiSync_(req, ctx) {
   });
   return {
     server_time: apiIso_(ctx.now),
+    script_id: ctx.scriptId || '', // ให้หน้าเว็บอัปเดตโค้ดหลังบ้านของโรงเรียนนี้ผ่าน Apps Script API ได้ (ต้องมีรหัส จึงไม่อยู่ใน ping)
     settings: apiSettings_(ctx.db),
     books: ctx.db.read('Books'),
     copies: ctx.db.read('Copies'),

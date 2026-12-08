@@ -36,7 +36,7 @@ http.createServer((req, res) => {
     req.on('data', c => body += c);
     req.on('end', () => {
       let out;
-      try { out = apiHandle(req.method === 'GET' ? { action: 'ping' } : JSON.parse(body), { db, now: new Date() }); }
+      try { out = apiHandle(req.method === 'GET' ? { action: 'ping' } : JSON.parse(body), { db, now: new Date(), scriptId: 'mock-script-id' }); }
       catch (e) { out = { ok: false, api_version: 1, error: { code: 'BAD_REQUEST', message: 'ไม่ใช่ JSON' } }; }
       res.writeHead(200, { ...cors, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(out));

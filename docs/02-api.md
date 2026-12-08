@@ -43,7 +43,7 @@ const out = await res.json();   // { ok, api_version, backend_build, data | erro
 | action | พารามิเตอร์ | ผล |
 |---|---|---|
 | `ping` | – | `api_version`, `backend_build`, `schema_version`, `server_time` (ไม่ต้องมี key) |
-| `sync` | – | `settings`, `books`, `copies`, `members`, `loans` (เฉพาะที่ยังไม่คืน) — สมาชิกที่รูปฝังเป็น `data:` จะได้ `photo_url: ''` และ `photo_tag` แทน (ดูหมายเหตุ) |
+| `sync` | – | `script_id` (รุ่น 3 ขึ้นไป รหัสโปรเจกต์ Apps Script ของโรงเรียนนี้ ใช้อัปเดตหลังบ้านผ่าน Apps Script API อยู่ใน `sync` เพราะต้องมี key), `settings`, `books`, `copies`, `members`, `loans` (เฉพาะที่ยังไม่คืน) — สมาชิกที่รูปฝังเป็น `data:` จะได้ `photo_url: ''` และ `photo_tag` แทน (ดูหมายเหตุ) |
 | `photos` | `member_ids` (ไม่เกิน 50) | `{ photos: {member_id: photo_url}, tags: {member_id: photo_tag} }` เฉพาะคนที่มีรูป |
 | `history` | `from`, `to` (YYYY-MM-DD รวมปลายทั้งสองข้าง) | `{ from, to, server_time, loans }` — ทุกรายการที่**ยืม**ในช่วงนั้น ทั้งคืนแล้วและยังไม่คืน (สถานะเกินกำหนดคำนวณตอนอ่าน) ใช้ทำรายงาน การนับทำที่หน้าเว็บ |
 | `borrow` | `copy_id`, `member_id`, `due_date`; ไม่บังคับ `loan_id`, `borrowed_at`, `handled_by`, `device` | `{ loan, duplicate }` |

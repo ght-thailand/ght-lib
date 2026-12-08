@@ -13,7 +13,8 @@ const NOW = new Date('2026-10-02T03:00:00Z'); // 10:00 น. เวลาไท�
 const { memoryDb: makeDb, KEY } = require('./support/memory-db.js');
 const memoryDb = () => makeDb(NOW);
 
-const call = (db, req, now = NOW) => apiHandle({ key: KEY, ...req }, { db, now });
+const SCRIPT_ID = 'test-script-id';
+const call = (db, req, now = NOW) => apiHandle({ key: KEY, ...req }, { db, now, scriptId: SCRIPT_ID });
 const ok = r => { assert.equal(r.ok, true, JSON.stringify(r)); return r.data; };
 const fail = (r, code) => { assert.equal(r.ok, false); assert.equal(r.error.code, code, JSON.stringify(r.error)); return r.error; };
 
@@ -22,12 +23,13 @@ const member = db => db.t.Members.find(m => m.status === 'ปกติ' && m.cla
 
 test('ping: ไม่ต้องใช้รหัส และบอกเวอร์ชัน', () => {
   const db = memoryDb();
-  const r = apiHandle({ action: 'ping' }, { db, now: NOW });
+  const r = apiHandle({ action: 'ping' }, { db, now: NOW, scriptId: 'secret-id' });
   const d = ok(r);
   assert.equal(d.api_version, API_VERSION);
   assert.equal(d.api_version, Number(db.t.Settings.find(s => s.key === 'api_version').value), 'API_VERSION ต้องตรง Settings.api_version');
   assert.equal(d.schema_version, schema.version);
   assert.equal(d.server_time, '2026-10-02T10:00:00+07:00');
+  assert.equal(d.script_id, undefined, 'ping ไม่ต้องใช้รหัส จึงห้ามบอกรหัสสคริปต์');
 });
 
 test('รหัสเชื่อมต่อ: ผิด/ไม่ส่ง = UNAUTHORIZED, ยังไม่ตั้ง = NOT_CONFIGURED', () => {
@@ -52,6 +54,7 @@ test('sync: ครบทุกอย่างที่หน้ายืม-ค�
   assert.equal(d.copies.length, seed.Copies.length);
   assert.equal(d.members.length, seed.Members.length);
   assert.equal(d.settings.school_code, 'PRS');
+  assert.equal(d.script_id, SCRIPT_ID, 'sync บอกรหัสสคริปต์ ให้หน้าเว็บอัปเดตหลังบ้านได้');
   assert.ok(d.loans.length > 0 && d.loans.every(l => l.returned_at === ''));
   assert.ok(d.loans.some(l => l.status === 'เกินกำหนด'));
   assert.equal(db.t.Loans.filter(l => l.status === 'เกินกำหนด').length, seed.Loans.filter(l => l.status === 'เกินกำหนด').length, 'sync ต้องไม่เขียนกลับ');

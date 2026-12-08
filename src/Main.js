@@ -5,7 +5,7 @@
  */
 
 function apiContext_() {
-  return { db: sheetsDb_(), now: new Date() };
+  return { db: sheetsDb_(), now: new Date(), scriptId: ScriptApp.getScriptId() };
 }
 
 function jsonOut_(obj) {
