@@ -17,13 +17,15 @@
  */
 
 var API_VERSION = 1; // ต้องตรงกับ api_version ใน Settings เปลี่ยนเมื่อรูปแบบเรียก/ตอบเปลี่ยนแบบไม่เข้ากัน
-var BACKEND_BUILD = 2; // รุ่นของโค้ดหลังบ้าน เพิ่มทีละ 1 ทุกครั้งที่แก้ src/ (หน้าเว็บใช้บอกโรงเรียนว่ามีรุ่นใหม่) แล้วรัน node scripts/build-backend-bundle.js --record
+var BACKEND_BUILD = 3; // รุ่นของโค้ดหลังบ้าน เพิ่มทีละ 1 ทุกครั้งที่แก้ src/ (หน้าเว็บใช้บอกโรงเรียนว่ามีรุ่นใหม่) แล้วรัน node scripts/build-backend-bundle.js --record
 var API_TZ_OFFSET_MS = 7 * 3600 * 1000; // Asia/Bangkok
 var API_PROTECTED_SETTINGS = ['schema_version', 'api_version', 'sample_data'];
 // ชื่อค่าตั้งค่าที่หน้าเว็บสร้างแถวใหม่ได้ถ้า Sheet ยังไม่มี (Sheet ที่ติดตั้งก่อนมีค่านั้น) — หน้าเว็บรุ่นใหม่เพิ่มค่าได้โดยไม่ต้องอัปเดตหลังบ้าน
 var API_SETTING_NAME = /^[a-z][a-z0-9_\u0E00-\u0E7F]{0,39}$/;
 var API_MAX_SETTING_VALUE = 50000; // ช่องเดียวของ Sheet เก็บได้ 50,000 ตัวอักษร
 var API_WRITABLE_TABLES = ['Books', 'Copies', 'Members'];
+// ฟิลด์ที่ไม่อยู่ใน SCHEMA รับได้ถ้าชื่อตรงรูปแบบนี้ เก็บเป็นข้อความ หลังบ้านเพิ่มคอลัมน์ให้เอง (หน้าเว็บรุ่นใหม่เพิ่มฟิลด์ได้โดยไม่ต้องอัปเดตหลังบ้าน)
+var API_EXTRA_FIELD = /^[a-z][a-z0-9_]{0,39}$/;
 var API_MAX_BATCH = 30;
 
 function apiError_(code, message, details) {
@@ -108,8 +110,13 @@ function apiValidateRow_(table, row, partial) {
   fields.forEach(function (f) { byName[f.name] = f; });
   Object.keys(row).forEach(function (k) {
     var f = byName[k];
-    if (!f) throw apiError_('VALIDATION', table + ' ไม่มีฟิลด์ ' + k);
     var v = row[k];
+    if (!f) {
+      if (!API_EXTRA_FIELD.test(k)) throw apiError_('VALIDATION', table + ' ไม่มีฟิลด์ ' + k + ' (ชื่อฟิลด์ใหม่ใช้ได้เฉพาะ a-z ตัวเลข _ ยาวไม่เกิน 40 ตัว)');
+      if (v !== null && typeof v === 'object') throw apiError_('VALIDATION', table + '.' + k + ' ต้องเป็นข้อความหรือตัวเลข');
+      if (String(v === null || v === undefined ? '' : v).length > API_MAX_SETTING_VALUE) throw apiError_('VALIDATION', table + '.' + k + ' ยาวเกิน ' + API_MAX_SETTING_VALUE + ' ตัวอักษร');
+      return;
+    }
     if (apiIsBlank_(v)) return;
     if (f.type === 'enum' && f.values.indexOf(v) < 0) {
       throw apiError_('VALIDATION', table + '.' + k + ' ต้องเป็นหนึ่งใน: ' + f.values.join(', '));

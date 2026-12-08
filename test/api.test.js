@@ -216,7 +216,7 @@ test('upsert: แก้เฉพาะฟิลด์ที่ส่ง; ฟิ�
   assert.equal(d.created, false);
   assert.equal(db.t.Members.find(x => x.member_id === m.member_id).room, '2');
   assert.equal(db.t.Members.find(x => x.member_id === m.member_id).first_name, m.first_name);
-  fail(call(db, { action: 'upsert', table: 'Members', row: { member_id: m.member_id, hacked: 1 } }), 'VALIDATION');
+  fail(call(db, { action: 'upsert', table: 'Members', row: { member_id: m.member_id, 'Hacked-Field': 1 } }), 'VALIDATION');
   fail(call(db, { action: 'upsert', table: 'Members', row: { member_id: m.member_id, status: 'เทพ' } }), 'VALIDATION');
   fail(call(db, { action: 'upsert', table: 'Books', row: { author: 'ไม่มีชื่อเรื่อง' } }), 'VALIDATION');
   fail(call(db, { action: 'upsert', table: 'Copies', row: { book_id: 'BK99999' } }), 'NOT_FOUND');
@@ -330,4 +330,16 @@ test('upsertMany: เพิ่มหลายแถวต่อเนื่อ�
   assert.equal(c.results[2].code, 'NOT_FOUND');
   fail(call(db, { action: 'upsertMany', items: Array.from({ length: 31 }, () => ({ table: 'Books', row: { title: 'x' } })) }), 'VALIDATION');
   fail(call(db, { action: 'upsertMany', items: [] }), 'BAD_REQUEST');
+});
+
+test('upsert: ฟิลด์ใหม่ที่ไม่อยู่ใน schema เก็บเป็นข้อความได้ (หน้าเว็บรุ่นใหม่ไม่ต้องรออัปเดตหลังบ้าน)', () => {
+  const db = memoryDb();
+  const b = ok(call(db, { action: 'upsert', table: 'Books', row: { title: 'มีชุด', series: 'ชุดนิทานอีสป' } })).id;
+  assert.equal(ok(call(db, { action: 'sync' })).books.find(x => x.book_id === b).series, 'ชุดนิทานอีสป');
+  ok(call(db, { action: 'upsert', table: 'Books', row: { book_id: b, series: 'ชุดใหม่' } }));
+  assert.equal(db.t.Books.find(x => x.book_id === b).series, 'ชุดใหม่');
+  fail(call(db, { action: 'upsert', table: 'Books', row: { title: 'x', 'Bad Name': 1 } }), 'VALIDATION');
+  fail(call(db, { action: 'upsert', table: 'Books', row: { title: 'x', ชุด: 'ก' } }), 'VALIDATION');
+  fail(call(db, { action: 'upsert', table: 'Books', row: { title: 'x', series: { a: 1 } } }), 'VALIDATION');
+  fail(call(db, { action: 'upsert', table: 'Books', row: { title: 'x', series: 'ก'.repeat(50001) } }), 'VALIDATION');
 });
