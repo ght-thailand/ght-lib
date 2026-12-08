@@ -33,7 +33,6 @@ jobs:
           cp app/app.html _site/index.html
           mkdir _site/copy
           cp app/copy.html _site/copy/index.html
-          node scripts/build-backend-bundle.js _site/backend.json "$(git log -1 --format=%cs) ($(git rev-parse --short HEAD))"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
