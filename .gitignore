@@ -8,3 +8,5 @@ Thumbs.db
 
 # สไลด์แนะนำระบบ ใช้ภายใน ไม่เผยแพร่
 *.pptx
+schools.json
+school-backups/
