@@ -574,6 +574,9 @@
     return { url: u, key: k };
   }
 
+  // วางลิงก์เชื่อมต่อในแถบที่อยู่ขณะเปิดหน้านี้อยู่ เบราว์เซอร์แค่เปลี่ยน # ไม่โหลดหน้าใหม่ จึงต้องเริ่มใหม่เอง
+  window.addEventListener('hashchange', function () { if (/[#&]k=/.test(location.hash)) location.reload(); });
+
   function startSync() {
     var api = C.createApiClient({ url: config.url, key: config.key });
     sync = C.createSync({ api: api, store: store, engine: engine });
