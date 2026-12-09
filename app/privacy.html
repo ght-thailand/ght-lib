@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>นโยบายความเป็นส่วนตัว · ระบบห้องสมุดมีชีวิตในฝัน</title>
+<link rel="icon" href="../ght-logo.png">
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.7; color: #222; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+  hr { margin: 3rem 0; border: 0; border-top: 1px solid #ccc; }
+  code { background: #f2f2f2; padding: 0 .25em; border-radius: 3px; }
+  .muted { color: #666; font-size: .9rem; }
+</style>
+</head>
+<body>
+<p><a href="#en">English version below</a></p>
+
+<h1>นโยบายความเป็นส่วนตัว ระบบห้องสมุดมีชีวิตในฝัน</h1>
+<p class="muted">ปรับปรุงล่าสุด 9 ธันวาคม 2569</p>
+
+<p>มูลนิธิ Global Hope Thailand (มูลนิธิ) พัฒนาระบบห้องสมุดนี้และมอบให้โรงเรียนใช้โดยไม่มีค่าใช้จ่าย หน้าเว็บอยู่ที่ <code>library.ght.or.th</code> ส่วนข้อมูลของแต่ละโรงเรียนอยู่ใน Google Sheet และ Google Apps Script ในบัญชี Google ของโรงเรียนเอง</p>
+
+<h2>ข้อมูลห้องสมุดอยู่ที่ไหน</h2>
+<ul>
+  <li>ข้อมูลหนังสือ สมาชิก และการยืม-คืน เก็บใน Google Sheet ของโรงเรียน หน้าเว็บส่งข้อมูลไปที่ระบบหลังบ้าน (Apps Script Web App) ของโรงเรียนนั้นโดยตรง ไม่ผ่านเซิร์ฟเวอร์ของมูลนิธิ</li>
+  <li>มูลนิธิไม่ได้รับและไม่ได้เก็บข้อมูลห้องสมุดของโรงเรียน ยกเว้นโรงเรียนแชร์ไฟล์ให้มูลนิธิเองเพื่อขอความช่วยเหลือ</li>
+</ul>
+
+<h2>ข้อมูลที่เก็บในเครื่องที่เปิดหน้าเว็บ</h2>
+<ul>
+  <li>ลิงก์และรหัสเชื่อมต่อระบบหลังบ้านของโรงเรียน</li>
+  <li>สำเนาข้อมูลห้องสมุดและรายการยืม-คืนที่รอส่ง (ใน IndexedDB) เพื่อให้ใช้งานต่อได้เมื่ออินเทอร์เน็ตหลุด</li>
+  <li>รหัสโปรเจกต์ Apps Script ของโรงเรียน (ใน localStorage) ถ้าเคยใช้ปุ่มอัปเดตอัตโนมัติ</li>
+</ul>
+<p>ข้อมูลเหล่านี้อยู่ในเบราว์เซอร์ของเครื่องนั้นเท่านั้น ลบได้โดยล้างข้อมูลเว็บไซต์ <code>library.ght.or.th</code> ในการตั้งค่าเบราว์เซอร์</p>
+
+<h2>กล้อง</h2>
+<p>หน้าเว็บใช้กล้องเพื่ออ่านบาร์โค้ดและ QR เท่านั้น ภาพจากกล้องประมวลผลในเครื่อง ไม่บันทึกและไม่ส่งไปที่ใด</p>
+
+<h2>การลงชื่อเข้าใช้ Google เพื่ออัปเดตระบบหลังบ้าน</h2>
+<p>ปุ่ม "อัปเดตอัตโนมัติ" ในแท็บตั้งค่าใช้ Google Sign-In ขอสิทธิ์จากบัญชีที่เป็นเจ้าของไฟล์ห้องสมุด 2 อย่าง</p>
+<ul>
+  <li><code>https://www.googleapis.com/auth/script.projects</code> ใช้อ่านและแทนที่โค้ดของโปรเจกต์ Apps Script ห้องสมุดของโรงเรียนด้วยโค้ดรุ่นใหม่ของมูลนิธิ และสร้างเวอร์ชันใหม่</li>
+  <li><code>https://www.googleapis.com/auth/script.deployments</code> ใช้ชี้ Web App เดิมของโรงเรียนไปที่เวอร์ชันใหม่ ลิงก์เชื่อมต่อจึงไม่เปลี่ยน</li>
+</ul>
+<p>หน้าเว็บใช้สิทธิ์นี้เฉพาะตอนที่ผู้ใช้กดปุ่ม และทำงานกับโปรเจกต์ Apps Script ที่ผู้ใช้ระบุเท่านั้น หน้าเว็บไม่อ่านข้อมูลในตาราง อีเมล หรือไฟล์อื่น โทเค็นที่ได้จาก Google อยู่ในหน่วยความจำของหน้าเว็บระหว่างการอัปเดตเท่านั้น ไม่บันทึกลงเครื่องและไม่ส่งให้มูลนิธิหรือบุคคลอื่น ผู้ใช้ยกเลิกสิทธิ์ได้ทุกเมื่อที่ <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a></p>
+<p>การใช้และการส่งต่อข้อมูลที่ได้รับจาก Google API เป็นไปตาม <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a> รวมถึงข้อกำหนด Limited Use</p>
+
+<h2>สิ่งที่หน้าเว็บไม่ทำ</h2>
+<p>ไม่มีโฆษณา ไม่มีเครื่องมือติดตามหรือวิเคราะห์การใช้งาน และไม่ขายหรือแบ่งปันข้อมูลให้ผู้อื่น หน้าเว็บโฮสต์บน GitHub Pages ซึ่งอาจบันทึกข้อมูลการเข้าชมทั่วไป เช่น IP address ตาม<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">นโยบายของ GitHub</a></p>
+
+<h2>ติดต่อ</h2>
+<p>มูลนิธิ Global Hope Thailand อีเมล <a href="mailto:ght@ght.or.th">ght@ght.or.th</a></p>
+
+<hr>
+
+<h1 id="en">Privacy Policy: GHT Library System</h1>
+<p class="muted">Last updated 9 December 2026</p>
+
+<p>Global Hope Thailand Foundation ("the Foundation") develops this library system and gives it to schools free of charge. The web app is served from <code>library.ght.or.th</code>. Each school's data lives in a Google Sheet and Google Apps Script project in the school's own Google account.</p>
+
+<h2>Where library data is stored</h2>
+<ul>
+  <li>Books, members and loans are stored in the school's own Google Sheet. The web app sends data directly to that school's Apps Script Web App, not through any Foundation server.</li>
+  <li>The Foundation does not receive or store school library data, unless a school chooses to share its file with the Foundation to get help.</li>
+</ul>
+
+<h2>Data stored on the device</h2>
+<ul>
+  <li>The school's backend link and connection key.</li>
+  <li>A cached copy of library data and pending loans (IndexedDB), so the app keeps working offline.</li>
+  <li>The school's Apps Script project ID (localStorage), if the automatic update button has been used.</li>
+</ul>
+<p>This data stays in that browser only. Clear it by removing site data for <code>library.ght.or.th</code> in the browser settings.</p>
+
+<h2>Camera</h2>
+<p>The camera is used only to read barcodes and QR codes. Images are processed on the device and are never saved or sent anywhere.</p>
+
+<h2>Google sign-in for backend updates</h2>
+<p>The "Automatic update" button in Settings uses Google Sign-In to request two permissions from the account that owns the library file:</p>
+<ul>
+  <li><code>https://www.googleapis.com/auth/script.projects</code>: to read and replace the code of the school's library Apps Script project with the Foundation's new release, and create a new version.</li>
+  <li><code>https://www.googleapis.com/auth/script.deployments</code>: to point the school's existing Web App deployment at that new version, so the connection link does not change.</li>
+</ul>
+<p>The app uses these permissions only when the user presses the button, and only on the Apps Script project the user identifies. It does not read spreadsheet data, email or any other files. The access token from Google is held in page memory only for the duration of the update. It is never written to the device or sent to the Foundation or anyone else. Users can revoke access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+<p>The use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h2>What the app does not do</h2>
+<p>No ads, no tracking or analytics, and no selling or sharing of data. The site is hosted on GitHub Pages, which may log standard access information such as IP addresses under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
+
+<h2>Contact</h2>
+<p>Global Hope Thailand Foundation, email <a href="mailto:ght@ght.or.th">ght@ght.or.th</a></p>
+</body>
+</html>
