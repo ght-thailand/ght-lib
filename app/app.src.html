@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b6e6e">
-<title>ยืม-คืนหนังสือ — ระบบห้องสมุดมีชีวิตในฝัน</title>
+<title>ห้องสมุด — ระบบห้องสมุดมีชีวิตในฝัน</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="__GHT_LOGO__">
 <link rel="apple-touch-icon" href="ght-logo.png">
@@ -21,7 +21,6 @@
   header .logo { width: 44px; height: 44px; border-radius: 10px; background: #fff; padding: 3px; box-sizing: border-box; flex: none; }
   header .logo + .logo { margin-left: -6px; }
   header h1 { font-size: 22px; margin: 0; font-weight: 700; flex: 1; min-width: 220px; }
-  header .school { opacity: .85; font-size: 15px; font-weight: 400; display: block; }
   .pill { border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 15px; cursor: pointer; background: #fff; color: var(--ok); font-weight: 600; }
   .pill.off { color: var(--warn); background: var(--warn-bg); }
   .pill.bad { color: var(--bad); background: var(--bad-bg); }
@@ -200,7 +199,7 @@
 <header>
   <img class="logo" src="__GHT_LOGO__" alt="มูลนิธิ Global Hope Thailand">
   <img class="logo" id="schoolLogo" alt="โลโก้โรงเรียน" hidden>
-  <h1><span class="school" id="school"></span>ยืม - คืนหนังสือ</h1>
+  <h1 id="school">ห้องสมุด</h1>
   <nav id="nav" hidden>
     <button data-tab="loan" class="on">ยืม-คืน</button>
     <button data-tab="books">หนังสือ</button>
@@ -699,14 +698,15 @@
     render(); focusScan();
   });
 
-  /* ---------- หัวเว็บ: ชื่อโครงการ + ชื่อโรงเรียน โลโก้โรงเรียน และสีหลักจากหน้าตั้งค่า ---------- */
+  /* ---------- หัวเว็บ: "ห้องสมุด" + ชื่อโรงเรียน โลโก้โรงเรียน และสีหลักจากหน้าตั้งค่า ---------- */
   var brandKey = '', themePreview = ''; // themePreview = สีที่กำลังลองในหน้าตั้งค่า (ยังไม่บันทึก)
   function renderBrand(st) {
     var logo = GHTSettings.check({ type: 'image', optional: true }, st.school_logo_url), color = themePreview || GHTSettings.themeColor(st);
     var key = [st.school_name, logo.ok && logo.value, color].join('|');
     if (key === brandKey) return;
     brandKey = key;
-    $('school').textContent = 'โครงการห้องสมุดมีชีวิตในฝัน' + (st.school_name ? ' ' + st.school_name : '');
+    $('school').textContent = 'ห้องสมุด' + (st.school_name || '');
+    document.title = $('school').textContent + ' — ระบบห้องสมุดมีชีวิตในฝัน';
     var img = $('schoolLogo');
     if (logo.ok && logo.value) { img.src = logo.value; img.hidden = false; img.onerror = function () { img.hidden = true; }; } else { img.hidden = true; img.removeAttribute('src'); }
     document.documentElement.style.setProperty('--brand', color);
