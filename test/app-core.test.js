@@ -363,3 +363,29 @@ test('sync จำรหัสสคริปต์จากหลังบ้า
   await s.pull();
   assert.equal(s.status().scriptId, 'sid-123');
 });
+
+test('บัตรเดิมของโรงเรียน: สแกน QR ที่ตรงกับช่องรหัสนักเรียน', () => {
+  const db = memoryDb(NOW);
+  const snap = JSON.parse(JSON.stringify(apiHandle({ key: KEY, action: 'sync' }, { db, now: clock }).data));
+  const [kid, kid2, teacher, other] = snap.members;
+  kid.student_code = 'STD_28439';
+  kid2.student_code = 28440;          // ชีตเก็บเป็นตัวเลข
+  teacher.student_code = '7010';
+  other.student_code = 'STD_7010';    // ตัวเลขซ้ำกับครู แต่รหัสเต็มไม่ซ้ำ
+  const engine = core.createEngine({ now: () => clock, newLoanId: () => 'x', device: 'd' });
+  engine.setData(snap);
+  const who = raw => { engine.scan(raw); const m = engine.view().member; return m && m.id; };
+
+  assert.equal(who('STD_28439'), kid.member_id, 'ตรงทั้งรหัส');
+  assert.equal(who('std-28439\r\n'), kid.member_id, 'ไม่สนตัวพิมพ์ ตัวคั่น และขึ้นบรรทัดใหม่');
+  assert.equal(who('หะก๘/คภ-ต'), kid.member_id, 'เครื่องสแกนเปิดแป้นไทยค้าง');
+  assert.equal(who('STD_28440'), kid2.member_id, 'ช่องรหัสเก็บแค่ตัวเลข');
+  assert.equal(who('STF_7010'), teacher.member_id, 'ตัวเลขตรงคนเดียว');
+  assert.equal(who('STD_7010'), other.member_id, 'รหัสเต็มมาก่อนตัวเลข');
+
+  engine.scan('STD_99999');
+  assert.equal(engine.view().message.text, 'อ่านรหัสไม่ได้');
+  other.student_code = '7010'; engine.setData(snap);
+  engine.scan('STF_7010');
+  assert.equal(engine.view().message.text, 'รหัสนี้ตรงกับสมาชิกหลายคน');
+});

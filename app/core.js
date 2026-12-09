@@ -56,6 +56,9 @@
     return s.toUpperCase();
   }
 
+  /** รหัสบนบัตรเดิมของโรงเรียน เทียบแบบไม่สนตัวคั่นและตัวพิมพ์: "std_28439" → "STD28439" */
+  function cardKey(code) { return String(code == null ? '' : code).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+
   /** @returns {{type:'B'|'M', school:string, code:string}|null} */
   function parseCode(raw) {
     var s = normalizeScan(raw);
@@ -100,6 +103,7 @@
     var device = opts.device || '';
 
     var settings = {}, books = {}, copies = {}, members = {}, loans = [];
+    var byCardCode = {};   // รหัสบนบัตรเดิมของโรงเรียน (ช่อง student_code) → [member_id]
     var hasData = false;
     var session = { memberId: null, items: [] };   // items: {kind, copy_id, due_date?, lateDays?}
     var message = null;
@@ -118,6 +122,11 @@
       books = index(snap.books, 'book_id');
       copies = index(snap.copies, 'copy_id');
       members = index(snap.members, 'member_id');
+      byCardCode = {};
+      (snap.members || []).forEach(function (m) {
+        var k = cardKey(m.student_code);
+        if (k) (byCardCode[k] = byCardCode[k] || []).push(m.member_id);
+      });
       loans = (snap.loans || []).map(function (l) { return Object.assign({}, l); });
       hasData = true;
     }
@@ -126,9 +135,19 @@
       if (!String(raw || '').trim()) return [];
       if (!hasData) { say('bad', '⏳', 'ยังไม่มีข้อมูลในเครื่อง', 'ต้องเชื่อมอินเทอร์เน็ตดึงข้อมูลห้องสมุดครั้งแรกก่อน'); return []; }
       var p = parseCode(raw);
-      if (!p) { say('bad', '✖', 'อ่านรหัสไม่ได้', 'ลองสแกนใหม่อีกครั้ง หรือพิมพ์รหัสให้ครบ 12 ตัว'); return []; }
+      if (!p) return scanSchoolCard(raw);
       if (p.school !== settings.school_code) { say('bad', '✖', 'รหัสนี้ไม่ใช่ของโรงเรียนนี้', 'รหัสโรงเรียนในบาร์โค้ดไม่ตรงกับที่ตั้งไว้'); return []; }
       return p.type === 'M' ? scanMember(p.code) : scanCopy(p.code);
+    }
+
+    // บัตรเดิมของโรงเรียน เช่น QR "STD_28439": ตรงกับช่องรหัสนักเรียนทั้งรหัส หรือตรงเฉพาะตัวเลข (ถ้ามีคนเดียว)
+    function scanSchoolCard(raw) {
+      var k = cardKey(normalizeScan(raw)), digits = k.replace(/\D/g, '');
+      var ids = byCardCode[k] || (digits && digits !== k ? byCardCode[digits] : null) || [];
+      if (ids.length === 1) return scanMember(ids[0]);
+      if (ids.length > 1) { say('bad', '✖', 'รหัสนี้ตรงกับสมาชิกหลายคน', 'ให้ครูแก้ช่องรหัสนักเรียนในทะเบียนสมาชิกเป็นรหัสเต็มตามบัตร'); return []; }
+      say('bad', '✖', 'อ่านรหัสไม่ได้', 'ลองสแกนใหม่อีกครั้ง หรือพิมพ์รหัสให้ครบ 12 ตัว');
+      return [];
     }
 
     function scanMember(id) {
