@@ -289,3 +289,77 @@ test('รุ่นหลังบ้าน: จำจากคำตอบ sync,
   await s2.pull();
   assert.equal(s2.status().backendBuild, 1);
 });
+
+/* ---------- อัปเดตหลังบ้านผ่าน Apps Script API ---------- */
+
+const DEP = 'AKfycbTEST_dep';
+const bundleOf = (build, extra = '') => ({ build, files: [
+  { name: 'Api.gs', source: 'var BACKEND_BUILD = ' + build + ';' + extra },
+  { name: 'appsscript.json', source: JSON.stringify({ timeZone: 'Asia/Bangkok', oauthScopes: ['a'] }) }
+] });
+// Apps Script API ปลอม: เก็บโค้ดปัจจุบัน (head) เวอร์ชัน และ deployment แล้วจดทุกคำสั่งที่เขียน
+function fakeScript(liveBundle, { deps } = {}) {
+  const files = core.toApiFiles(liveBundle);
+  const s = { head: files, versions: { 8: files }, deps: deps || [{ deploymentId: DEP, deploymentConfig: { versionNumber: 8, description: 'ห้องสมุด' }, entryPoints: [{ entryPointType: 'WEB_APP' }] }], writes: [] };
+  s.call = async (method, path, body) => {
+    if (method !== 'GET') s.writes.push(method + ' ' + path);
+    if (method === 'GET' && path === '/content') return { files: s.head };
+    if (method === 'GET' && path === '/deployments') return { deployments: s.deps };
+    const v = /versionNumber=(\d+)/.exec(path);
+    if (method === 'GET' && v) return { files: s.versions[v[1]] };
+    if (method === 'PUT' && path === '/content') { s.head = body.files; return {}; }
+    if (method === 'POST' && path === '/versions') { const n = Math.max(...Object.keys(s.versions)) + 1; s.versions[n] = s.head; return { versionNumber: n }; }
+    if (method === 'PUT' && path.startsWith('/deployments/')) { s.deps.find(d => d.deploymentId === path.slice(13)).deploymentConfig = body.deploymentConfig; return {}; }
+    throw new Error('ไม่รู้จัก ' + method + ' ' + path);
+  };
+  return s;
+}
+const run = (s, bundle) => core.updateBackend({ call: s.call, scriptId: 'sid', deploymentId: DEP, bundle });
+
+test('อัปเดตหลังบ้าน: เขียนโค้ด สร้างเวอร์ชัน แล้วเลื่อน Web App ตัวเดิม (ลิงก์ /exec ไม่เปลี่ยน)', async () => {
+  const s = fakeScript(bundleOf(1));
+  const r = await run(s, bundleOf(3));
+  assert.deepEqual(r, { status: 'updated', version: 9 });
+  assert.deepEqual(s.writes, ['PUT /content', 'POST /versions', 'PUT /deployments/' + DEP]);
+  assert.equal(s.deps[0].deploymentConfig.versionNumber, 9);
+  assert.equal(s.deps[0].deploymentConfig.description, 'ห้องสมุด');
+  assert.match(s.versions[9].find(f => f.name === 'Api').source, /BACKEND_BUILD = 3/);
+  const again = await run(s, bundleOf(3));
+  assert.deepEqual(again, { status: 'current', version: 9 }, 'กดซ้ำไม่สร้างเวอร์ชันใหม่');
+  assert.equal(s.writes.length, 3);
+});
+
+test('อัปเดตหลังบ้าน: บันทึกโค้ดไว้แล้วแต่ยังไม่ได้ทำให้ใช้งานได้ ก็เลื่อน Web App ต่อให้', async () => {
+  const s = fakeScript(bundleOf(1));
+  s.head = core.toApiFiles(bundleOf(3, '  \r\n'));   // ช่องว่างท้ายบรรทัด/CRLF ไม่นับว่าต่าง
+  await run(s, bundleOf(3));
+  assert.deepEqual(s.writes, ['POST /versions', 'PUT /deployments/' + DEP]);
+});
+
+test('อัปเดตหลังบ้าน: ไม่เขียนอะไรถ้าสคริปต์ไม่ใช่ของห้องสมุดนี้ หรือรุ่นใหม่ขอสิทธิ์เพิ่ม', async () => {
+  const other = fakeScript(bundleOf(1), { deps: [{ deploymentId: 'AKfycbOTHER', deploymentConfig: { versionNumber: 2 } }] });
+  await assert.rejects(run(other, bundleOf(3)), e => e.code === 'WRONG_SCRIPT');
+  assert.deepEqual(other.writes, []);
+  const s = fakeScript(bundleOf(1));
+  const more = bundleOf(3); more.files[1] = { name: 'appsscript.json', source: JSON.stringify({ oauthScopes: ['a', 'b'] }) };
+  await assert.rejects(run(s, more), e => e.code === 'NEW_SCOPES');
+  assert.deepEqual(s.writes, []);
+});
+
+test('อัปเดตหลังบ้าน: หารหัสจากลิงก์ Web App และลิงก์หน้า Apps Script', () => {
+  assert.equal(core.deploymentIdOf('https://script.google.com/macros/s/AKfycbX_y-1/exec'), 'AKfycbX_y-1');
+  assert.equal(core.deploymentIdOf('https://example.com/'), '');
+  const id = '10aOi22Jev7xpD7Qs2tw3FcJEUCMds';
+  assert.equal(core.scriptIdOf('https://script.google.com/u/0/home/projects/' + id + '/edit'), id);
+  assert.equal(core.scriptIdOf('  ' + id + ' '), id);
+  assert.equal(core.scriptIdOf('https://docs.google.com/spreadsheets/d/abc/edit'), '');
+});
+
+test('sync จำรหัสสคริปต์จากหลังบ้านรุ่น 3 ขึ้นไป', async () => {
+  const db = memoryDb(NOW);
+  const api = { call: req => Promise.resolve(apiHandle({ key: KEY, ...req }, { db, now: clock, scriptId: 'sid-123' })) };
+  const engine = core.createEngine({ now: () => clock, newLoanId: () => 'x', device: 'd' });
+  const s = core.createSync({ api, store: core.memoryStore(), engine, now: () => clock });
+  await s.pull();
+  assert.equal(s.status().scriptId, 'sid-123');
+});

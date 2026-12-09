@@ -7,6 +7,7 @@
  *  - createEngine: เครื่องสถานะหน้าจอยืม-คืน (ทำงานกับสำเนาข้อมูลในเครื่อง)
  *  - createSync: คิวส่งรายการ + ดึงข้อมูลล่าสุด (ทนเน็ตหลุด ส่งซ้ำได้ปลอดภัยเพราะ loan_id)
  *  - createApiClient: เรียก Web App ด้วย POST แบบ text/plain
+ *  - updateBackend: อัปเดตโค้ดหลังบ้านของโรงเรียนผ่าน Apps Script API (หน้าเว็บส่ง token ของครูเจ้าของไฟล์)
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -283,14 +284,14 @@
   function createSync(deps) {
     var api = deps.api, store = deps.store, engine = deps.engine, now = deps.now || function () { return new Date(); };
     var queue = [], failed = [];
-    var st = { online: null, authError: false, versionMismatch: false, backendBuild: 0, lastSync: 0, busy: false };
+    var st = { online: null, authError: false, versionMismatch: false, backendBuild: 0, scriptId: '', lastSync: 0, busy: false };
     var listeners = [];
     var flushing = null;
 
     function changed() { listeners.forEach(function (fn) { try { fn(status()); } catch (e) { /* ผู้ฟังพังไม่ควรทำให้คิวพัง */ } }); }
     function status() {
       return { online: st.online, pending: queue.length, failed: failed.slice(), authError: st.authError,
-        versionMismatch: st.versionMismatch, backendBuild: st.backendBuild, lastSync: st.lastSync, busy: st.busy };
+        versionMismatch: st.versionMismatch, backendBuild: st.backendBuild, scriptId: st.scriptId, lastSync: st.lastSync, busy: st.busy };
     }
     function persist() { return Promise.all([store.set('queue', queue), store.set('failed', failed)]); }
 
@@ -361,6 +362,7 @@
         st.authError = false;
         st.versionMismatch = res.api_version !== SUPPORTED_API_VERSION;
         st.backendBuild = res.backend_build || 1;   // หลังบ้านก่อนมีเลขรุ่น (ก่อน ธ.ค. 2569) = 1
+        st.scriptId = (res.data && res.data.script_id) || '';   // รุ่น 3 ขึ้นไป
         if (queue.length) { changed(); return false; }   // ระหว่างรอมีรายการใหม่เข้าคิว ข้อมูลนี้เก่าไปแล้ว
         st.lastSync = now().getTime();
         engine.setData(res.data);
@@ -380,6 +382,89 @@
     function onChange(fn) { listeners.push(fn); }
 
     return { load: load, enqueue: enqueue, flush: flush, pull: pull, tick: tick, status: status, onChange: onChange, dismissFailed: dismissFailed };
+  }
+
+  /* ---------- อัปเดตหลังบ้านผ่าน Apps Script API ---------- */
+
+  /** รหัส deployment ในลิงก์ Web App (.../macros/s/<id>/exec) — ใช้ยืนยันว่าสคริปต์ที่จะอัปเดตคือของห้องสมุดนี้ */
+  function deploymentIdOf(url) {
+    var m = /\/macros\/s\/([A-Za-z0-9_-]+)\/exec/.exec(String(url || ''));
+    return m ? m[1] : '';
+  }
+  /** รับลิงก์หน้าแก้ไข Apps Script (.../projects/<id>/edit) หรือรหัสสคริปต์เปล่า ๆ */
+  function scriptIdOf(text) {
+    var t = String(text || '').trim();
+    var m = /\/projects\/([A-Za-z0-9_-]{20,})/.exec(t);
+    if (m) return m[1];
+    return /^[A-Za-z0-9_-]{20,}$/.test(t) ? t : '';
+  }
+  /** backend.json ใช้ชื่อแบบหน้าแก้ไข (Api.gs) — แปลงเป็นชื่อ/ชนิดของ Apps Script API */
+  function toApiFiles(bundle) {
+    return bundle.files.map(function (f) {
+      if (f.name === 'appsscript.json') return { name: 'appsscript', type: 'JSON', source: f.source };
+      if (/\.gs$/.test(f.name)) return { name: f.name.slice(0, -3), type: 'SERVER_JS', source: f.source };
+      if (/\.html$/.test(f.name)) return { name: f.name.slice(0, -5), type: 'HTML', source: f.source };
+      throw new Error('ไฟล์ไม่รู้จัก: ' + f.name);
+    });
+  }
+  function sortKeys(v) {
+    if (Array.isArray(v)) return v.map(sortKeys);
+    if (!v || typeof v !== 'object') return v;
+    var o = {};
+    Object.keys(v).sort().forEach(function (k) { o[k] = sortKeys(v[k]); });
+    return o;
+  }
+  // Apps Script ปรับช่องว่างท้ายบรรทัด/ลำดับคีย์ของ manifest เอง จึงเทียบหลังปรับรูปแล้ว
+  function codeKey(files) {
+    return (files || []).map(function (f) {
+      var s = String(f.source || '').replace(/\r\n?/g, '\n');
+      if (f.type === 'JSON') { try { s = JSON.stringify(sortKeys(JSON.parse(s))); } catch (e) { /* เทียบตามตัวอักษร */ } }
+      else s = s.split('\n').map(function (l) { return l.replace(/\s+$/, ''); }).join('\n').replace(/\n+$/, '');
+      return f.type + ':' + f.name + '\n' + s;
+    }).sort().join('\n\u0000\n');
+  }
+  function scopesOf(files) {
+    var m = (files || []).filter(function (f) { return f.type === 'JSON' && f.name === 'appsscript'; })[0];
+    try { return JSON.parse(m.source).oauthScopes || []; } catch (e) { return []; }
+  }
+  function updError(code, message) { var e = new Error(message); e.code = code; return e; }
+
+  /**
+   * เขียนโค้ดรุ่นใหม่ → สร้างเวอร์ชัน → เลื่อน Web App เดิมไปเวอร์ชันนั้น (ลิงก์ /exec ไม่เปลี่ยน)
+   * opts: { call(method, path, body)->Promise<json> (path ต่อจาก /v1/projects/<scriptId>), scriptId, deploymentId, bundle, log(msg) }
+   * ไม่เขียนอะไรถ้า: สคริปต์ไม่มี Web App ตัวที่หน้าเว็บนี้ใช้ (WRONG_SCRIPT) หรือรุ่นใหม่ขอสิทธิ์เพิ่ม (NEW_SCOPES)
+   * ผล: { status: 'updated' | 'current', version }
+   */
+  function updateBackend(opts) {
+    var call = opts.call, log = opts.log || function () {};
+    var target = toApiFiles(opts.bundle), head, dep;
+    return call('GET', '/content').then(function (r) {
+      head = r.files || [];
+      return call('GET', '/deployments');
+    }).then(function (r) {
+      dep = (r.deployments || []).filter(function (d) { return d.deploymentId === opts.deploymentId; })[0];
+      if (!dep) throw updError('WRONG_SCRIPT', 'สคริปต์นี้ไม่ใช่ของห้องสมุดที่หน้าเว็บนี้เชื่อมอยู่');
+      var current = scopesOf(head);
+      var added = scopesOf(target).filter(function (s) { return current.indexOf(s) < 0; });
+      if (added.length) throw updError('NEW_SCOPES', 'รุ่นใหม่ขอสิทธิ์เพิ่ม ต้องอัปเดตแบบทำเอง');
+      var v = dep.deploymentConfig && dep.deploymentConfig.versionNumber;
+      return v ? call('GET', '/content?versionNumber=' + v) : { files: [] };
+    }).then(function (live) {
+      if (codeKey(live.files) === codeKey(target)) return { status: 'current', version: dep.deploymentConfig.versionNumber };
+      var write = codeKey(head) === codeKey(target) ? Promise.resolve()
+        : call('PUT', '/content', { files: target }).then(function () { log('เขียนโค้ดรุ่น ' + opts.bundle.build + ' แล้ว'); });
+      return write.then(function () {
+        return call('POST', '/versions', { description: 'อัปเดตระบบรุ่น ' + opts.bundle.build });
+      }).then(function (ver) {
+        log('สร้างเวอร์ชัน ' + ver.versionNumber + ' แล้ว');
+        return call('PUT', '/deployments/' + opts.deploymentId, { deploymentConfig: {
+          scriptId: opts.scriptId, versionNumber: ver.versionNumber, manifestFileName: 'appsscript',
+          description: dep.deploymentConfig.description || 'ห้องสมุด' } }).then(function () {
+          log('Web App ใช้เวอร์ชัน ' + ver.versionNumber + ' แล้ว');
+          return { status: 'updated', version: ver.versionNumber };
+        });
+      });
+    });
   }
 
   /* ---------- ตัวเรียก Web App ---------- */
@@ -412,6 +497,7 @@
     SUPPORTED_API_VERSION: SUPPORTED_API_VERSION,
     checkDigit: checkDigit, parseCode: parseCode, normalizeScan: normalizeScan,
     bangkokDate: bangkokDate, bangkokIso: bangkokIso, addDays: addDays, daysBetween: daysBetween, formatThaiDate: formatThaiDate,
-    groupOf: groupOf, createEngine: createEngine, createSync: createSync, createApiClient: createApiClient, memoryStore: memoryStore
+    groupOf: groupOf, createEngine: createEngine, createSync: createSync, createApiClient: createApiClient, memoryStore: memoryStore,
+    deploymentIdOf: deploymentIdOf, scriptIdOf: scriptIdOf, toApiFiles: toApiFiles, updateBackend: updateBackend
   };
 });
