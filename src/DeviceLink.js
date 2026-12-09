@@ -13,8 +13,8 @@ function showDeviceLink() {
   var props = PropertiesService.getScriptProperties();
   var key = props.getProperty('API_KEY');
   if (!key) {
-    ui.alert('ยังไม่มีรหัสเชื่อมต่อ', 'เลือก ห้องสมุด → รหัสเชื่อมต่อ (API) ก่อน แล้วเปิดเมนูนี้อีกครั้ง', ui.ButtonSet.OK);
-    return;
+    key = newApiKey_();
+    props.setProperty('API_KEY', key);
   }
   var webUrl = props.getProperty('WEBAPP_URL') || deployedWebAppUrl_();
   if (!webUrl) {

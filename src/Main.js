@@ -26,6 +26,10 @@ function doPost(e) {
   return jsonOut_(apiHandle(req, apiContext_()));
 }
 
+function newApiKey_() {
+  return Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+}
+
 /** เมนู ห้องสมุด → รหัสเชื่อมต่อ (API) — สร้างรหัสครั้งแรก/แสดงรหัส/สร้างใหม่ (รหัสเก่าใช้ไม่ได้ทันที) */
 function showApiKey() {
   requireAllScopes_();
@@ -33,7 +37,7 @@ function showApiKey() {
   var props = PropertiesService.getScriptProperties();
   var key = props.getProperty('API_KEY');
   if (!key) {
-    key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+    key = newApiKey_();
     props.setProperty('API_KEY', key);
     ui.alert('สร้างรหัสเชื่อมต่อแล้ว', 'รหัสนี้ใช้ให้หน้าเว็บเชื่อมกับระบบ เก็บเป็นความลับ\n\n' + key, ui.ButtonSet.OK);
     return;
@@ -41,7 +45,7 @@ function showApiKey() {
   var again = ui.alert('รหัสเชื่อมต่อ',
     key + '\n\nต้องการสร้างรหัสใหม่หรือไม่?\n(เครื่องที่ใช้รหัสเก่าอยู่จะเชื่อมต่อไม่ได้จนกว่าจะใส่รหัสใหม่)', ui.ButtonSet.YES_NO);
   if (again === ui.Button.YES) {
-    key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+    key = newApiKey_();
     props.setProperty('API_KEY', key);
     ui.alert('สร้างรหัสใหม่แล้ว', key, ui.ButtonSet.OK);
   }

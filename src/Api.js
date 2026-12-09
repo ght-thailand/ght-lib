@@ -17,7 +17,7 @@
  */
 
 var API_VERSION = 1; // ต้องตรงกับ api_version ใน Settings เปลี่ยนเมื่อรูปแบบเรียก/ตอบเปลี่ยนแบบไม่เข้ากัน
-var BACKEND_BUILD = 4; // รุ่นของโค้ดหลังบ้าน เพิ่มทีละ 1 ทุกครั้งที่แก้ src/ (หน้าเว็บใช้บอกโรงเรียนว่ามีรุ่นใหม่) แล้วรัน node scripts/build-backend-bundle.js --record
+var BACKEND_BUILD = 5; // รุ่นของโค้ดหลังบ้าน เพิ่มทีละ 1 ทุกครั้งที่แก้ src/ (หน้าเว็บใช้บอกโรงเรียนว่ามีรุ่นใหม่) แล้วรัน node scripts/build-backend-bundle.js --record
 var API_TZ_OFFSET_MS = 7 * 3600 * 1000; // Asia/Bangkok
 var API_PROTECTED_SETTINGS = ['schema_version', 'api_version', 'sample_data'];
 // ชื่อค่าตั้งค่าที่หน้าเว็บสร้างแถวใหม่ได้ถ้า Sheet ยังไม่มี (Sheet ที่ติดตั้งก่อนมีค่านั้น) — หน้าเว็บรุ่นใหม่เพิ่มค่าได้โดยไม่ต้องอัปเดตหลังบ้าน
