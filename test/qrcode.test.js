@@ -13,7 +13,7 @@ test('Code128: ตารางลวดลายครบ 107 แบบ รว�
 });
 
 test('Code128: โครงสร้างและเลขตรวจสอบ', () => {
-  const m = B.code128Modules('BPRS69000518');
+  const m = B.code128Modules('BGHT69000516');
   assert.equal(m.length, 11 * (12 + 2) + 13);         // เริ่ม + 12 ตัว + check = 14 สัญลักษณ์ + ตัวหยุด
   assert.ok(m.startsWith('11010010000'));              // เริ่ม ชุด B
   assert.ok(m.endsWith('1100011101011'));              // ตัวหยุด
@@ -31,7 +31,7 @@ test('Reed-Solomon: ตรงกับตัวอย่างอ้างอิ
 });
 
 test('QR: รหัสห้องสมุด 12 ตัวได้เวอร์ชัน 1 (21×21) มีตัวหา 3 มุมและบิตรูปแบบถูกต้อง', () => {
-  const m = B.qrMatrix('BPRS69000518');
+  const m = B.qrMatrix('BGHT69000516');
   assert.equal(m.length, 21);
   [[0, 0], [14, 0], [0, 14]].forEach(([x, y]) => {
     for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
@@ -58,7 +58,7 @@ test('QR: ข้อความยาวขึ้นได้เวอร์ช�
 });
 
 test('SVG: ได้องค์ประกอบ svg ที่ปิดสมบูรณ์', () => {
-  const q = B.qrSvg('MPRS69000133'), c = B.code128Svg('MPRS69000133');
+  const q = B.qrSvg('MGHT69000131'), c = B.code128Svg('MGHT69000131');
   [q, c].forEach(s => { assert.match(s, /^<svg [^>]*viewBox="0 0 /); assert.ok(s.endsWith('</svg>')); assert.match(s, /<path d="M/); });
   assert.match(q, /viewBox="0 0 25 25"/);
 });

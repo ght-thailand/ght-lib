@@ -14,8 +14,8 @@ const BROWSER = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Pr
   '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => fs.existsSync(p));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const CARD = { p5: 'MPRS69000089', p4: 'MPRS69000072', late: 'MPRS69000096' };
-const BOOK = { free: 'BPRS69000136', free2: 'BPRS69000082', loaned: 'BPRS69000327' };
+const CARD = { p5: 'MGHT69000087', p4: 'MGHT69000070', late: 'MGHT69000094' };
+const BOOK = { free: 'BGHT69000134', free2: 'BGHT69000080', loaned: 'BGHT69000325' };
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });

@@ -37,18 +37,18 @@ test('รหัสบาร์โค้ด: ตรงกับ src/Barcode.js �
     assert.ok(a && b.valid, id);
     assert.equal(a.type, b.type); assert.equal(a.school, b.schoolCode);
   }
-  assert.equal(core.parseCode('BPRS69000012'), null);        // check digit ผิด
+  assert.equal(core.parseCode('BGHT69000012'), null);        // check digit ผิด
   assert.equal(core.parseCode('xyz'), null);
-  assert.equal(core.parseCode(' bprs69000013\r\n').code, 'BPRS69000013', 'ตัดช่องว่าง/ขึ้นบรรทัดใหม่จากเครื่องสแกน');
+  assert.equal(core.parseCode(' bght69000011\r\n').code, 'BGHT69000011', 'ตัดช่องว่าง/ขึ้นบรรทัดใหม่จากเครื่องสแกน');
 });
 
 test('เครื่องสแกนพิมพ์ภาษาไทย (เกษมณีย์) แปลงกลับเป็นรหัสได้', () => {
   const thai = { B: 'ิ', P: 'ญ', R: 'ฑ', S: 'ฆ', M: '?', 6: 'ึ'.length ? 'ุ' : '', 9: 'ต', 0: 'จ', 1: 'ๅ', 3: '-', 2: '/' };
-  const typed = 'BPRS69000013'.split('').map(c => thai[c] || c).join('');
-  assert.notEqual(typed, 'BPRS69000013');
-  assert.equal(core.parseCode(typed).code, 'BPRS69000013');
-  const member = 'MPRS69000010'.split('').map(c => thai[c] || c).join('');
-  assert.equal(core.parseCode(member).code, 'MPRS69000010');
+  const typed = 'BGHT69000011'.split('').map(c => thai[c] || c).join('');
+  assert.notEqual(typed, 'BGHT69000011');
+  assert.equal(core.parseCode(typed).code, 'BGHT69000011');
+  const member = 'MGHT69000018'.split('').map(c => thai[c] || c).join('');
+  assert.equal(core.parseCode(member).code, 'MGHT69000018');
 });
 
 test('วันที่: เวลาไทย บวกวัน นับวันช้า', () => {
@@ -61,7 +61,7 @@ test('วันที่: เวลาไทย บวกวัน นับว�
 
 test('ยังไม่มีข้อมูล: สแกนแล้วบอกให้ต่อเน็ตก่อน ไม่พัง', async () => {
   const { engine } = rig();
-  assert.deepEqual(engine.scan('MPRS69000010'), []);
+  assert.deepEqual(engine.scan('MGHT69000018'), []);
   assert.match(engine.view().message.text, /ยังไม่มีข้อมูล/);
 });
 
@@ -107,7 +107,7 @@ test('นโยบาย: ยืมครบโควตา, เล่มส่�
   assert.match(msg().text, /สแกนบัตรนักเรียนก่อน/);
   await scan(barcodeGenerate('B', 'XYZ', 2569, 5));
   assert.match(msg().text, /ไม่ใช่ของโรงเรียนนี้/);
-  await scan('BPRS69999999');
+  await scan('BGHT69999996');
   assert.match(msg().text, /อ่านรหัสไม่ได้|ไม่พบ/);
   const sus = db.t.Members.find(m => m.status !== 'ปกติ');
   if (sus) { await scan(sus.member_id); assert.match(msg().text, /ระงับ/); await scan(free[quota + 1].copy_id); assert.match(msg().text, /ระงับ/); }
@@ -115,7 +115,7 @@ test('นโยบาย: ยืมครบโควตา, เล่มส่�
 
 test('เกินกำหนด: ระงับยืมเล่มใหม่จนกว่าจะคืน และคืนช้านับวันถูก', async () => {
   const { db, sync, scan, engine } = rig();
-  db.t.Members.find(m => m.member_id === 'MPRS69000096').status = 'ปกติ'; // ให้สมาชิกที่เกินกำหนดไม่ถูกระงับ เพื่อทดสอบกฎเกินกำหนดล้วน ๆ
+  db.t.Members.find(m => m.member_id === 'MGHT69000094').status = 'ปกติ'; // ให้สมาชิกที่เกินกำหนดไม่ถูกระงับ เพื่อทดสอบกฎเกินกำหนดล้วน ๆ
   await sync.pull();
   const late = db.t.Loans.find(l => l.status === 'เกินกำหนด' || (l.returned_at === '' && l.due_date < '2026-10-02'));
   assert.ok(late);

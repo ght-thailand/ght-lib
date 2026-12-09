@@ -1,6 +1,6 @@
 {
   "note": "ข้อมูลตัวอย่างสมมติ สร้างโดย scripts/make-seed.js — ห้ามแก้ด้วยมือ",
-  "schoolCode": "PRS",
+  "schoolCode": "GHT",
   "year": 2569,
   "Books": [
     {
@@ -586,7 +586,7 @@
   ],
   "Copies": [
     {
-      "copy_id": "BPRS69000013",
+      "copy_id": "BGHT69000011",
       "book_id": "BK00001",
       "accession_no": "2569-0001",
       "acquired_date": "2026-06-01",
@@ -598,7 +598,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000020",
+      "copy_id": "BGHT69000028",
       "book_id": "BK00002",
       "accession_no": "2569-0002",
       "acquired_date": "2026-06-01",
@@ -610,7 +610,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000037",
+      "copy_id": "BGHT69000035",
       "book_id": "BK00002",
       "accession_no": "2569-0003",
       "acquired_date": "2026-06-01",
@@ -622,7 +622,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000044",
+      "copy_id": "BGHT69000042",
       "book_id": "BK00003",
       "accession_no": "2569-0004",
       "acquired_date": "2026-06-01",
@@ -634,7 +634,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000051",
+      "copy_id": "BGHT69000059",
       "book_id": "BK00003",
       "accession_no": "2569-0005",
       "acquired_date": "2026-06-01",
@@ -646,7 +646,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000068",
+      "copy_id": "BGHT69000066",
       "book_id": "BK00004",
       "accession_no": "2569-0006",
       "acquired_date": "2026-06-01",
@@ -658,7 +658,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000075",
+      "copy_id": "BGHT69000073",
       "book_id": "BK00004",
       "accession_no": "2569-0007",
       "acquired_date": "2026-06-01",
@@ -670,7 +670,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000082",
+      "copy_id": "BGHT69000080",
       "book_id": "BK00005",
       "accession_no": "2569-0008",
       "acquired_date": "2026-06-01",
@@ -682,7 +682,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000099",
+      "copy_id": "BGHT69000097",
       "book_id": "BK00006",
       "accession_no": "2569-0009",
       "acquired_date": "2026-06-01",
@@ -694,7 +694,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000105",
+      "copy_id": "BGHT69000103",
       "book_id": "BK00006",
       "accession_no": "2569-0010",
       "acquired_date": "2026-06-01",
@@ -706,7 +706,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000112",
+      "copy_id": "BGHT69000110",
       "book_id": "BK00007",
       "accession_no": "2569-0011",
       "acquired_date": "2026-06-01",
@@ -718,7 +718,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000129",
+      "copy_id": "BGHT69000127",
       "book_id": "BK00007",
       "accession_no": "2569-0012",
       "acquired_date": "2026-06-01",
@@ -730,7 +730,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000136",
+      "copy_id": "BGHT69000134",
       "book_id": "BK00008",
       "accession_no": "2569-0013",
       "acquired_date": "2026-06-01",
@@ -742,7 +742,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000143",
+      "copy_id": "BGHT69000141",
       "book_id": "BK00008",
       "accession_no": "2569-0014",
       "acquired_date": "2026-06-01",
@@ -754,7 +754,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000150",
+      "copy_id": "BGHT69000158",
       "book_id": "BK00008",
       "accession_no": "2569-0015",
       "acquired_date": "2026-06-01",
@@ -766,7 +766,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000167",
+      "copy_id": "BGHT69000165",
       "book_id": "BK00009",
       "accession_no": "2569-0016",
       "acquired_date": "2026-06-01",
@@ -778,7 +778,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000174",
+      "copy_id": "BGHT69000172",
       "book_id": "BK00009",
       "accession_no": "2569-0017",
       "acquired_date": "2026-06-01",
@@ -790,7 +790,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000181",
+      "copy_id": "BGHT69000189",
       "book_id": "BK00010",
       "accession_no": "2569-0018",
       "acquired_date": "2026-06-01",
@@ -802,7 +802,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000198",
+      "copy_id": "BGHT69000196",
       "book_id": "BK00010",
       "accession_no": "2569-0019",
       "acquired_date": "2026-06-01",
@@ -814,7 +814,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000204",
+      "copy_id": "BGHT69000202",
       "book_id": "BK00010",
       "accession_no": "2569-0020",
       "acquired_date": "2026-06-01",
@@ -826,7 +826,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000211",
+      "copy_id": "BGHT69000219",
       "book_id": "BK00011",
       "accession_no": "2569-0021",
       "acquired_date": "2026-06-01",
@@ -838,7 +838,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000228",
+      "copy_id": "BGHT69000226",
       "book_id": "BK00012",
       "accession_no": "2569-0022",
       "acquired_date": "2026-06-01",
@@ -850,7 +850,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000235",
+      "copy_id": "BGHT69000233",
       "book_id": "BK00013",
       "accession_no": "2569-0023",
       "acquired_date": "2026-06-01",
@@ -862,7 +862,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000242",
+      "copy_id": "BGHT69000240",
       "book_id": "BK00014",
       "accession_no": "2569-0024",
       "acquired_date": "2026-06-01",
@@ -874,7 +874,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000259",
+      "copy_id": "BGHT69000257",
       "book_id": "BK00015",
       "accession_no": "2569-0025",
       "acquired_date": "2026-06-01",
@@ -886,7 +886,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000266",
+      "copy_id": "BGHT69000264",
       "book_id": "BK00016",
       "accession_no": "2569-0026",
       "acquired_date": "2026-06-01",
@@ -898,7 +898,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000273",
+      "copy_id": "BGHT69000271",
       "book_id": "BK00016",
       "accession_no": "2569-0027",
       "acquired_date": "2026-06-01",
@@ -910,7 +910,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000280",
+      "copy_id": "BGHT69000288",
       "book_id": "BK00017",
       "accession_no": "2569-0028",
       "acquired_date": "2026-06-01",
@@ -922,7 +922,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000297",
+      "copy_id": "BGHT69000295",
       "book_id": "BK00017",
       "accession_no": "2569-0029",
       "acquired_date": "2026-06-01",
@@ -934,7 +934,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000303",
+      "copy_id": "BGHT69000301",
       "book_id": "BK00018",
       "accession_no": "2569-0030",
       "acquired_date": "2026-06-01",
@@ -946,7 +946,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000310",
+      "copy_id": "BGHT69000318",
       "book_id": "BK00019",
       "accession_no": "2569-0031",
       "acquired_date": "2026-06-01",
@@ -958,7 +958,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000327",
+      "copy_id": "BGHT69000325",
       "book_id": "BK00019",
       "accession_no": "2569-0032",
       "acquired_date": "2026-06-01",
@@ -970,7 +970,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000334",
+      "copy_id": "BGHT69000332",
       "book_id": "BK00019",
       "accession_no": "2569-0033",
       "acquired_date": "2026-06-01",
@@ -982,7 +982,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000341",
+      "copy_id": "BGHT69000349",
       "book_id": "BK00020",
       "accession_no": "2569-0034",
       "acquired_date": "2026-06-01",
@@ -994,7 +994,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000358",
+      "copy_id": "BGHT69000356",
       "book_id": "BK00020",
       "accession_no": "2569-0035",
       "acquired_date": "2026-06-01",
@@ -1006,7 +1006,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000365",
+      "copy_id": "BGHT69000363",
       "book_id": "BK00021",
       "accession_no": "2569-0036",
       "acquired_date": "2026-06-01",
@@ -1018,7 +1018,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000372",
+      "copy_id": "BGHT69000370",
       "book_id": "BK00021",
       "accession_no": "2569-0037",
       "acquired_date": "2026-06-01",
@@ -1030,7 +1030,7 @@
       "note": "ปกหลุด รอซ่อม"
     },
     {
-      "copy_id": "BPRS69000389",
+      "copy_id": "BGHT69000387",
       "book_id": "BK00022",
       "accession_no": "2569-0038",
       "acquired_date": "2026-06-01",
@@ -1042,7 +1042,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000396",
+      "copy_id": "BGHT69000394",
       "book_id": "BK00022",
       "accession_no": "2569-0039",
       "acquired_date": "2026-06-01",
@@ -1054,7 +1054,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000402",
+      "copy_id": "BGHT69000400",
       "book_id": "BK00022",
       "accession_no": "2569-0040",
       "acquired_date": "2026-06-01",
@@ -1066,7 +1066,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000419",
+      "copy_id": "BGHT69000417",
       "book_id": "BK00023",
       "accession_no": "2569-0041",
       "acquired_date": "2026-06-01",
@@ -1078,7 +1078,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000426",
+      "copy_id": "BGHT69000424",
       "book_id": "BK00023",
       "accession_no": "2569-0042",
       "acquired_date": "2026-06-01",
@@ -1090,7 +1090,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000433",
+      "copy_id": "BGHT69000431",
       "book_id": "BK00024",
       "accession_no": "2569-0043",
       "acquired_date": "2026-06-01",
@@ -1102,7 +1102,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000440",
+      "copy_id": "BGHT69000448",
       "book_id": "BK00025",
       "accession_no": "2569-0044",
       "acquired_date": "2026-06-01",
@@ -1114,7 +1114,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000457",
+      "copy_id": "BGHT69000455",
       "book_id": "BK00025",
       "accession_no": "2569-0045",
       "acquired_date": "2026-06-01",
@@ -1126,7 +1126,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000464",
+      "copy_id": "BGHT69000462",
       "book_id": "BK00026",
       "accession_no": "2569-0046",
       "acquired_date": "2026-06-01",
@@ -1138,7 +1138,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000471",
+      "copy_id": "BGHT69000479",
       "book_id": "BK00027",
       "accession_no": "2569-0047",
       "acquired_date": "2026-06-01",
@@ -1150,7 +1150,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000488",
+      "copy_id": "BGHT69000486",
       "book_id": "BK00028",
       "accession_no": "2569-0048",
       "acquired_date": "2026-06-01",
@@ -1162,7 +1162,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000495",
+      "copy_id": "BGHT69000493",
       "book_id": "BK00029",
       "accession_no": "2569-0049",
       "acquired_date": "2026-06-01",
@@ -1174,7 +1174,7 @@
       "note": ""
     },
     {
-      "copy_id": "BPRS69000501",
+      "copy_id": "BGHT69000509",
       "book_id": "BK00029",
       "accession_no": "2569-0050",
       "acquired_date": "2026-06-01",
@@ -1188,7 +1188,7 @@
   ],
   "Members": [
     {
-      "member_id": "MPRS69000010",
+      "member_id": "MGHT69000018",
       "member_type": "นักเรียน",
       "student_code": "6901",
       "prefix": "ด.ช.",
@@ -1203,7 +1203,7 @@
       "guardian_contact": ""
     },
     {
-      "member_id": "MPRS69000027",
+      "member_id": "MGHT69000025",
       "member_type": "นักเรียน",
       "student_code": "6902",
       "prefix": "ด.ญ.",
@@ -1218,7 +1218,7 @@
       "guardian_contact": ""
     },
     {
-      "member_id": "MPRS69000034",
+      "member_id": "MGHT69000032",
       "member_type": "นักเรียน",
       "student_code": "6903",
       "prefix": "ด.ช.",
@@ -1233,7 +1233,7 @@
       "guardian_contact": ""
     },
     {
-      "member_id": "MPRS69000041",
+      "member_id": "MGHT69000049",
       "member_type": "นักเรียน",
       "student_code": "6904",
       "prefix": "ด.ญ.",
@@ -1248,7 +1248,7 @@
       "guardian_contact": ""
     },
     {
-      "member_id": "MPRS69000058",
+      "member_id": "MGHT69000056",
       "member_type": "นักเรียน",
       "student_code": "6905",
       "prefix": "ด.ช.",
@@ -1263,7 +1263,7 @@
       "guardian_contact": ""
     },
     {
-      "member_id": "MPRS69000065",
+      "member_id": "MGHT69000063",
       "member_type": "นักเรียน",
       "student_code": "6906",
       "prefix": "ด.ญ.",
@@ -1278,7 +1278,7 @@
       "guardian_contact": ""
     },
     {
-      "member_id": "MPRS69000072",
+      "member_id": "MGHT69000070",
       "member_type": "นักเรียน",
       "student_code": "6907",
       "prefix": "ด.ช.",
@@ -1293,7 +1293,7 @@
       "guardian_contact": ""
     },
     {
-      "member_id": "MPRS69000089",
+      "member_id": "MGHT69000087",
       "member_type": "นักเรียน",
       "student_code": "6908",
       "prefix": "ด.ญ.",
@@ -1308,7 +1308,7 @@
       "guardian_contact": ""
     },
     {
-      "member_id": "MPRS69000096",
+      "member_id": "MGHT69000094",
       "member_type": "นักเรียน",
       "student_code": "6909",
       "prefix": "ด.ช.",
@@ -1323,7 +1323,7 @@
       "guardian_contact": ""
     },
     {
-      "member_id": "MPRS69000102",
+      "member_id": "MGHT69000100",
       "member_type": "ครู",
       "student_code": "",
       "prefix": "นาง",
@@ -1338,7 +1338,7 @@
       "guardian_contact": ""
     },
     {
-      "member_id": "MPRS69000119",
+      "member_id": "MGHT69000117",
       "member_type": "ครู",
       "student_code": "",
       "prefix": "นาย",
@@ -1353,7 +1353,7 @@
       "guardian_contact": ""
     },
     {
-      "member_id": "MPRS69000126",
+      "member_id": "MGHT69000124",
       "member_type": "บุคลากร",
       "student_code": "",
       "prefix": "นางสาว",
@@ -1371,8 +1371,8 @@
   "Loans": [
     {
       "loan_id": "L00001",
-      "copy_id": "BPRS69000310",
-      "member_id": "MPRS69000034",
+      "copy_id": "BGHT69000318",
+      "member_id": "MGHT69000032",
       "borrowed_days_ago": 30,
       "due_days_from_today": -23,
       "returned_days_ago": 25,
@@ -1384,8 +1384,8 @@
     },
     {
       "loan_id": "L00002",
-      "copy_id": "BPRS69000136",
-      "member_id": "MPRS69000058",
+      "copy_id": "BGHT69000134",
+      "member_id": "MGHT69000056",
       "borrowed_days_ago": 20,
       "due_days_from_today": -6,
       "returned_days_ago": 8,
@@ -1397,8 +1397,8 @@
     },
     {
       "loan_id": "L00003",
-      "copy_id": "BPRS69000389",
-      "member_id": "MPRS69000072",
+      "copy_id": "BGHT69000387",
+      "member_id": "MGHT69000070",
       "borrowed_days_ago": 45,
       "due_days_from_today": -31,
       "returned_days_ago": 33,
@@ -1410,8 +1410,8 @@
     },
     {
       "loan_id": "L00004",
-      "copy_id": "BPRS69000327",
-      "member_id": "MPRS69000041",
+      "copy_id": "BGHT69000325",
+      "member_id": "MGHT69000049",
       "borrowed_days_ago": 3,
       "due_days_from_today": 4,
       "returned_days_ago": null,
@@ -1423,8 +1423,8 @@
     },
     {
       "loan_id": "L00005",
-      "copy_id": "BPRS69000143",
-      "member_id": "MPRS69000065",
+      "copy_id": "BGHT69000141",
+      "member_id": "MGHT69000063",
       "borrowed_days_ago": 5,
       "due_days_from_today": 9,
       "returned_days_ago": null,
@@ -1436,8 +1436,8 @@
     },
     {
       "loan_id": "L00006",
-      "copy_id": "BPRS69000396",
-      "member_id": "MPRS69000089",
+      "copy_id": "BGHT69000394",
+      "member_id": "MGHT69000087",
       "borrowed_days_ago": 2,
       "due_days_from_today": 12,
       "returned_days_ago": null,
@@ -1449,8 +1449,8 @@
     },
     {
       "loan_id": "L00007",
-      "copy_id": "BPRS69000419",
-      "member_id": "MPRS69000089",
+      "copy_id": "BGHT69000417",
+      "member_id": "MGHT69000087",
       "borrowed_days_ago": 2,
       "due_days_from_today": 12,
       "returned_days_ago": null,
@@ -1462,8 +1462,8 @@
     },
     {
       "loan_id": "L00008",
-      "copy_id": "BPRS69000167",
-      "member_id": "MPRS69000096",
+      "copy_id": "BGHT69000165",
+      "member_id": "MGHT69000094",
       "borrowed_days_ago": 20,
       "due_days_from_today": -6,
       "returned_days_ago": null,
@@ -1475,8 +1475,8 @@
     },
     {
       "loan_id": "L00009",
-      "copy_id": "BPRS69000013",
-      "member_id": "MPRS69000102",
+      "copy_id": "BGHT69000011",
+      "member_id": "MGHT69000100",
       "borrowed_days_ago": 10,
       "due_days_from_today": 20,
       "returned_days_ago": null,

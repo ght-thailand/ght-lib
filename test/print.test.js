@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('../app/print.js');
 
-const book = (i, extra) => Object.assign({ code: 'BPRS69' + String(i).padStart(5, '0') + '0', school: 'โรงเรียนตัวอย่าง', title: 'หนังสือ ' + i, call: '895.9 จ 2560', color: '#FDD835' }, extra);
-const mem = (i, extra) => Object.assign({ code: 'MPRS69' + String(i).padStart(5, '0') + '0', school: 'โรงเรียนตัวอย่าง', name: 'เด็กชายทดสอบ ' + i, sub: 'ชั้น ป.5 ห้อง 1' }, extra);
+const book = (i, extra) => Object.assign({ code: 'BGHT69' + String(i).padStart(5, '0') + '0', school: 'โรงเรียนตัวอย่าง', title: 'หนังสือ ' + i, call: '895.9 จ 2560', color: '#FDD835' }, extra);
+const mem = (i, extra) => Object.assign({ code: 'MGHT69' + String(i).padStart(5, '0') + '0', school: 'โรงเรียนตัวอย่าง', name: 'เด็กชายทดสอบ ' + i, sub: 'ชั้น ป.5 ห้อง 1' }, extra);
 const countOf = (html, code) => html.split(code).length - 1;
 
 test('แผ่นสติกเกอร์ทุกแบบพอดีกระดาษ A4 และอยู่กึ่งกลางหน้า', () => {
@@ -35,7 +35,7 @@ test('สติกเกอร์: จำนวนหน้าและการ
   const skip = P.stickerPages(items, { kind: 'book', sheet: s, start: 60 });
   assert.equal(skip.totalPages, Math.ceil((70 + 59) / 65));
   assert.equal(skip.length, 2);
-  assert.equal(countOf(skip[0], '>BPRS69<'), 6);       // รหัสแสดง 2 ท่อน → ท่อนแรกของ 6 ดวงบนหน้าแรก
+  assert.equal(countOf(skip[0], '>BGHT69<'), 6);       // รหัสแสดง 2 ท่อน → ท่อนแรกของ 6 ดวงบนหน้าแรก
 });
 
 test('สติกเกอร์: จำกัดจำนวนหน้าที่สร้างสำหรับตัวอย่าง แต่รู้จำนวนหน้าทั้งหมด', () => {

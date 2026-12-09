@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { barcodeGenerate } = require('../src/Barcode.js');
 
-const SCHOOL = 'PRS';
+const SCHOOL = 'GHT';
 const YEAR = 2569;
 
 // [key, ชื่อเรื่อง, ผู้แต่ง, สำนักพิมพ์, ปีพิมพ์, class, dewey_full, ระดับชั้น, จำนวนเล่ม, คำค้น]

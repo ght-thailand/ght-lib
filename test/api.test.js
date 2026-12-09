@@ -53,7 +53,7 @@ test('sync: ครบทุกอย่างที่หน้ายืม-ค�
   assert.equal(d.books.length, seed.Books.length);
   assert.equal(d.copies.length, seed.Copies.length);
   assert.equal(d.members.length, seed.Members.length);
-  assert.equal(d.settings.school_code, 'PRS');
+  assert.equal(d.settings.school_code, 'GHT');
   assert.equal(d.script_id, SCRIPT_ID, 'sync บอกรหัสสคริปต์ ให้หน้าเว็บอัปเดตหลังบ้านได้');
   assert.ok(d.loans.length > 0 && d.loans.every(l => l.returned_at === ''));
   assert.ok(d.loans.some(l => l.status === 'เกินกำหนด'));
@@ -128,8 +128,8 @@ test('borrow: เล่มส่งซ่อม/ไม่พร้อม, ไม
   const m = member(db).member_id;
   const repair = db.t.Copies.find(c => c.status === 'ซ่อม');
   fail(call(db, { action: 'borrow', copy_id: repair.copy_id, member_id: m, due_date: '2026-10-16' }), 'COPY_NOT_AVAILABLE');
-  fail(call(db, { action: 'borrow', copy_id: 'BPRS69999999', member_id: m, due_date: '2026-10-16' }), 'NOT_FOUND');
-  fail(call(db, { action: 'borrow', copy_id: readyCopy(db).copy_id, member_id: 'MPRS69999999', due_date: '2026-10-16' }), 'NOT_FOUND');
+  fail(call(db, { action: 'borrow', copy_id: 'BGHT69999996', member_id: m, due_date: '2026-10-16' }), 'NOT_FOUND');
+  fail(call(db, { action: 'borrow', copy_id: readyCopy(db).copy_id, member_id: 'MGHT69999993', due_date: '2026-10-16' }), 'NOT_FOUND');
   fail(call(db, { action: 'borrow', copy_id: readyCopy(db).copy_id, member_id: m, due_date: '16/10/2026' }), 'VALIDATION');
   fail(call(db, { action: 'borrow', member_id: m, due_date: '2026-10-16' }), 'BAD_REQUEST');
 });
@@ -167,7 +167,7 @@ test('return: ไม่ทับสถานะ ซ่อม/สูญหาย 
   db.t.Copies.find(c => c.copy_id === loan.copy_id).status = 'สูญหาย';
   ok(call(db, { action: 'return', copy_id: loan.copy_id }));
   assert.equal(db.t.Copies.find(c => c.copy_id === loan.copy_id).status, 'สูญหาย');
-  fail(call(db, { action: 'return', copy_id: 'BPRS69999999' }), 'NOT_FOUND');
+  fail(call(db, { action: 'return', copy_id: 'BGHT69999996' }), 'NOT_FOUND');
   fail(call(db, { action: 'return', copy_id: loan.copy_id, fine: -5 }), 'VALIDATION');
 });
 
@@ -203,7 +203,7 @@ test('upsert: เพิ่มชื่อเรื่อง → ตัวเล�
   const c1 = ok(call(db, { action: 'upsert', table: 'Copies', row: { book_id: b.id } })).id;
   const c2 = ok(call(db, { action: 'upsert', table: 'Copies', row: { book_id: b.id } })).id;
   assert.notEqual(c1, c2);
-  for (const id of [c1, c2]) { const p = barcodeParse(id); assert.ok(p.valid && p.type === 'B' && p.schoolCode === 'PRS'); }
+  for (const id of [c1, c2]) { const p = barcodeParse(id); assert.ok(p.valid && p.type === 'B' && p.schoolCode === 'GHT'); }
   assert.equal(db.t.Copies.find(c => c.copy_id === c1).status, 'พร้อมยืม');
   const m = ok(call(db, { action: 'upsert', table: 'Members', row: { member_type: 'นักเรียน', first_name: 'ทดสอบ', class_level: 'ป.2' } })).id;
   assert.ok(barcodeParse(m).valid && barcodeParse(m).type === 'M');
@@ -234,7 +234,7 @@ test('upsert: เขียน Loans/Settings/Activity_Log ตรง ๆ ไม�
 test('upsert: นำเข้าด้วยรหัสเดิม (check digit ผิด / โรงเรียนอื่น) ถูกปฏิเสธ แต่รหัสถูกต้องสร้างได้', () => {
   const db = memoryDb();
   const bookId = db.t.Books[0].book_id;
-  const good = barcodeGenerate('B', 'PRS', 2569, 900);
+  const good = barcodeGenerate('B', 'GHT', 2569, 900);
   const bad = good.slice(0, 11) + String((Number(good[11]) + 1) % 10);
   const other = barcodeGenerate('B', 'XYZ', 2569, 900);
   fail(call(db, { action: 'upsert', table: 'Copies', row: { copy_id: bad, book_id: bookId } }), 'VALIDATION');
@@ -294,7 +294,7 @@ test('setSetting school_code: แก้ได้เฉพาะตอนยั�
   const db = memoryDb();
   const code = () => db.t.Settings.find(s => s.key === 'school_code').value;
   fail(call(db, { action: 'setSetting', key_name: 'school_code', value: 'ABC' }), 'VALIDATION'); // ข้อมูลตัวอย่างมีบาร์โค้ดแล้ว
-  assert.equal(code(), 'PRS');
+  assert.equal(code(), 'GHT');
   db.t.Copies.length = 0;
   fail(call(db, { action: 'setSetting', key_name: 'school_code', value: 'ABC' }), 'VALIDATION'); // ยังมีสมาชิก
   db.t.Members.length = 0;
