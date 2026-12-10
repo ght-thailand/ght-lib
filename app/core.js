@@ -83,6 +83,7 @@
     if (member.member_type !== 'นักเรียน') return 'staff';
     var cls = member.class_level || '';
     if (cls.indexOf('อ.') === 0) return 'kindergarten';
+    if (cls.indexOf('ม.') === 0) return 'p4_6';
     var n = Number((cls.match(/\d/) || [0])[0]);
     return n <= 3 ? 'p1_3' : 'p4_6';
   }

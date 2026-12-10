@@ -389,3 +389,8 @@ test('บัตรเดิมของโรงเรียน: สแกน QR
   engine.scan('STF_7010');
   assert.equal(engine.view().message.text, 'รหัสนี้ตรงกับสมาชิกหลายคน');
 });
+
+test('นักเรียนมัธยมใช้กติกาการยืมกลุ่มเดียวกับ ป.4-6', () => {
+  assert.equal(core.groupOf({ member_type: 'นักเรียน', class_level: 'ม.1' }), 'p4_6');
+  assert.equal(core.groupOf({ member_type: 'นักเรียน', class_level: 'ป.2' }), 'p1_3');
+});

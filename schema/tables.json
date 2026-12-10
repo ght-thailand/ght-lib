@@ -54,7 +54,7 @@
         { "name": "first_name", "type": "string", "required": true },
         { "name": "last_name", "type": "string" },
         { "name": "nickname", "type": "string" },
-        { "name": "class_level", "type": "enum", "values": ["อ.1", "อ.2", "อ.3", "ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6"] },
+        { "name": "class_level", "type": "string" },
         { "name": "room", "type": "string" },
         { "name": "photo_url", "type": "string" },
         { "name": "status", "type": "enum", "required": true, "values": ["ปกติ", "ระงับสิทธิ์", "จบการศึกษา", "ย้ายออก"] },

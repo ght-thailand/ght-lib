@@ -5,6 +5,7 @@
  */
 
 function apiContext_() {
+  syncSheetValidation_();
   return { db: sheetsDb_(), now: new Date(), scriptId: ScriptApp.getScriptId() };
 }
 

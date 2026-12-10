@@ -1079,6 +1079,7 @@
     var raw = { prefix: val('mPrefix'), first_name: val('mFirst'), last_name: val('mLast'), nickname: val('mNick'), member_type: val('mType'), class_level: val('mClass'), room: val('mRoom'), photo_url: memPhoto, student_code: val('mCode'), guardian_contact: val('mGuard') };
     var p = R.memberFromRow(raw);
     if (p.errors.length) return (err.textContent = p.errors.join('\n'));
+    if (backendTooOldFor([p.row])) return (err.textContent = OLD_BACKEND_MSG);
     $('mSave').disabled = true; err.style.color = 'var(--info)'; err.textContent = 'กำลังบันทึก…';
     function done(msg) { err.style.color = ''; err.textContent = msg; $('mSave').disabled = false; }
     if (!editMem) {
@@ -1135,6 +1136,13 @@
   };
   $('impText').addEventListener('input', previewImport);
 
+  // หลังบ้านก่อนรุ่น 6 ล็อกชั้นไว้แค่ อ./ป. — บอกให้อัปเดตก่อน แทนที่จะส่งไปแล้วล้มกลางทาง
+  var OLD_BACKEND_MSG = 'ชั้นมัธยม (ม.1-ม.6) ต้องอัปเดตระบบหลังบ้านก่อน — ไปที่แท็บตั้งค่า แล้วกด อัปเดตหลังบ้าน';
+  function backendTooOldFor(rows) {
+    var cur = sync ? sync.status().backendBuild : 0;
+    return cur > 0 && cur < 6 && rows.some(function (r) { return /^ม\./.test(r.class_level || ''); });
+  }
+
   function previewImport() {
     var csv = R.parseCsv($('impText').value), out = $('impPreview');
     imp.plan = null; $('impGo').disabled = true;
@@ -1157,8 +1165,10 @@
         : '<tr><td>' + esc([p.row.prefix, p.row.first_name, p.row.last_name].filter(Boolean).join(' ')) + '</td><td>' + esc(p.row.class_level || p.row.member_type) + '</td><td>' + esc(p.row.room || '') + '</td></tr>';
     }).join('') + '</table></div>';
     if (isOffline()) html += '<div class="err">ออฟไลน์ — ต้องต่ออินเทอร์เน็ตก่อนจึงนำเข้าได้</div>';
+    var tooOld = !books && backendTooOldFor(plan.filter(function (p) { return p.action === 'create'; }).map(function (p) { return p.row; }));
+    if (tooOld) html += '<div class="err">' + OLD_BACKEND_MSG + '</div>';
     out.innerHTML = html; imp.plan = plan;
-    $('impGo').disabled = !nCreate || isOffline(); $('impGo').textContent = nCreate ? 'นำเข้า ' + nCreate + (books ? ' เรื่อง' : ' คน') : 'นำเข้า';
+    $('impGo').disabled = !nCreate || isOffline() || tooOld; $('impGo').textContent = nCreate ? 'นำเข้า ' + nCreate + (books ? ' เรื่อง' : ' คน') : 'นำเข้า';
   }
 
   $('impGo').onclick = function () {

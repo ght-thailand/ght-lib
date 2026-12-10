@@ -117,3 +117,28 @@ function sheetsDb_() {
     getProp: function (name) { return PropertiesService.getScriptProperties().getProperty(name); }
   };
 }
+
+/**
+ * ทำครั้งเดียวหลังอัปเดตหลังบ้าน: ปรับกฎตรวจข้อมูลในชีตให้ตรงกับ SCHEMA รุ่นนี้
+ * (เช่น class_level เลิกเป็นรายการตายตัว เพื่อรับ ม.1-ม.6) — จับคอลัมน์ด้วยชื่อหัวคอลัมน์
+ */
+function syncSheetValidation_() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('SHEET_VALIDATION_BUILD') === String(BACKEND_BUILD)) return;
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    TABLE_ORDER.forEach(function (name) {
+      var sh = ss.getSheetByName(name);
+      if (!sh || !sh.getLastColumn()) return;
+      var heads = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+      SCHEMA.tables[name].fields.forEach(function (f) {
+        var c = heads.indexOf(f.name);
+        if (c < 0) return;
+        var range = sh.getRange(2, c + 1, Math.max(sh.getMaxRows() - 1, 1), 1);
+        if (f.type === 'enum') range.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(f.values, true).setAllowInvalid(false).build());
+        else range.clearDataValidations();
+      });
+    });
+    props.setProperty('SHEET_VALIDATION_BUILD', String(BACKEND_BUILD));
+  } catch (e) { /* ไม่ให้การปรับรูปแบบชีตทำให้ API ล่ม — ลองใหม่ครั้งหน้า */ }
+}

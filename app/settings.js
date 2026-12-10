@@ -19,7 +19,7 @@
     // แก้ได้เฉพาะก่อนออกบาร์โค้ดใบแรก (ยังไม่มีตัวเล่ม/สมาชิกเลย) — หลังจากนั้นสติกเกอร์/บัตรที่ออกแล้วจะสแกนไม่ผ่าน
     { key: 'school_code', group: 'school', label: 'รหัสโรงเรียน 3 ตัวอักษร A-Z (ขึ้นต้นบาร์โค้ดทุกใบ)', type: 'code', lockWhenIssued: true }
   ];
-  [['kindergarten', 'อนุบาล'], ['p1_3', 'ป.1-3'], ['p4_6', 'ป.4-6'], ['staff', 'ครูและบุคลากร']].forEach(function (g) {
+  [['kindergarten', 'อนุบาล'], ['p1_3', 'ป.1-3'], ['p4_6', 'ป.4-6 และมัธยม'], ['staff', 'ครูและบุคลากร']].forEach(function (g) {
     F.push({ key: 'loan_max_items_' + g[0], group: 'loan', label: g[1] + ': ยืมได้สูงสุด (เล่ม)', type: 'int', min: 0, max: 50, row: g[0], rowLabel: g[1] });
     F.push({ key: 'loan_days_' + g[0], group: 'loan', label: 'ยืมได้ (วัน)', type: 'int', min: 1, max: 365, row: g[0] });
     F.push({ key: 'renew_max_' + g[0], group: 'loan', label: 'ต่ออายุได้ (ครั้ง)', type: 'int', min: 0, max: 20, row: g[0] });

@@ -12,7 +12,7 @@ const NOW = new Date('2026-10-02T03:00:00Z');
 const enumOf = (t, f) => schema.tables[t].fields.find(x => x.name === f).values;
 
 test('ENUMS ตรงกับ schema/tables.json', () => {
-  assert.deepEqual(R.ENUMS.class_level, enumOf('Members', 'class_level'));
+  assert.equal(schema.tables.Members.fields.find(x => x.name === 'class_level').type, 'string', 'ชั้นตรวจที่หน้าเว็บ หลังบ้านไม่ล็อกรายการ');
   assert.deepEqual(R.ENUMS.member_type, enumOf('Members', 'member_type'));
   assert.deepEqual(R.ENUMS.member_status, enumOf('Members', 'status'));
   assert.deepEqual(R.ENUMS.copy_source, enumOf('Copies', 'source'));
@@ -61,7 +61,7 @@ test('memberFromRow: ชื่อ-สกุลรวม, คำนำหน้�
   assert.equal(a.row.class_level, 'ป.4'); assert.equal(a.row.member_type, 'นักเรียน');
   const b = R.memberFromRow({ 'ชื่อ': 'ด.ญ.มาลี', 'นามสกุล': 'รักเรียน', 'ชั้น': 'ประถม 6' });
   assert.equal(b.row.first_name, 'มาลี'); assert.equal(b.row.class_level, 'ป.6');
-  assert.ok(R.memberFromRow({ 'ชื่อ': 'ก', 'ชั้น': 'ม.1' }).errors.length);
+  assert.ok(R.memberFromRow({ 'ชื่อ': 'ก', 'ชั้น': 'ม.7' }).errors.length);
   assert.ok(R.memberFromRow({ 'ชื่อ': 'ก' }).errors.length, 'ไม่มีประเภทและชั้น');
   assert.equal(R.memberFromRow({ 'ชื่อ': 'สมศรี', 'ประเภท': 'ครู' }).row.member_type, 'ครู');
   assert.equal(R.normalizeClass('อนุบาล 2'), 'อ.2');
@@ -85,7 +85,7 @@ test('นำเข้าครบวงจรผ่าน apiHandle จริง
   await R.importBooks(api, plan2);
   assert.equal(db.t.Copies.length, copies0 + 5);
 
-  const m = R.parseCsv('ชื่อ,นามสกุล,ชั้น\nด.ช.ทดสอบ,หนึ่ง,ป.5\nด.ญ.ทดสอบ,สอง,ป.6\n');
+  const m = R.parseCsv('ชื่อ,นามสกุล,ชั้น\nด.ช.ทดสอบ,หนึ่ง,ป.5\nด.ญ.ทดสอบ,สอง,ม.6\n');
   const mp = R.planMembers(m.rows, db.t.Members);
   const mr = await R.importMembers(api, mp);
   assert.equal(mr.members_created, 2);
@@ -116,4 +116,13 @@ test('bookFromRow: เลขหมู่ที่ Excel ตัดเลข 0 น
   assert.equal(g('25').row.dewey_full, '025'); assert.equal(g('4.5').row.dewey_full, '004.5');
   assert.equal(g('895.911').row.dewey_full, '895.911'); assert.equal(g('004').warnings.length, 0);
   assert.ok(g('4').warnings.some(w => w.includes('004')));
+});
+
+test('ชั้นมัธยม ม.1-ม.6 อ่านได้ทุกแบบที่ครูพิมพ์', () => {
+  for (const [v, want] of [['ม.1', 'ม.1'], ['ม 5', 'ม.5'], ['ม5', 'ม.5'], ['มัธยมศึกษาปีที่ 6', 'ม.6'], ['M.3', 'ม.3'], ['ม.7', null]]) {
+    assert.equal(R.normalizeClass(v), want, v);
+  }
+  const m = R.parseCsv('รหัสนักเรียน,คำนำหน้า,ชื่อ,นามสกุล,ชื่อเล่น,ชั้น,ห้อง,ประเภท\n32222,นางสาว,ปรานปริยา,เขาแก้ว,,ม.5,3,นักเรียน\n');
+  const p = R.planMembers(m.rows, []);
+  assert.deepEqual(p.map(x => [x.action, x.row.class_level, x.row.member_type]), [['create', 'ม.5', 'นักเรียน']]);
 });

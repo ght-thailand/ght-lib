@@ -13,7 +13,7 @@
 
   // ต้องตรงกับ schema/tables.json — มีเทสต์เทียบ
   var ENUMS = {
-    class_level: ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'],
+    class_level: ['อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6', 'ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6'],
     member_type: ['นักเรียน', 'ครู', 'บุคลากร', 'ชุมชน'],
     member_status: ['ปกติ', 'ระงับสิทธิ์', 'จบการศึกษา', 'ย้ายออก'],
     copy_source: ['ซื้อ', 'บริจาค', 'ได้รับจัดสรร'],
@@ -142,6 +142,8 @@
     if (!s) return '';
     var m = /^(?:ป|ป\.|ประถม(?:ศึกษา)?(?:ปีที่)?|p|grade)\.?([1-6])$/i.exec(s);
     if (m) return 'ป.' + m[1];
+    m = /^(?:ม|ม\.|มัธยม(?:ศึกษา)?(?:ปีที่)?|m)\.?([1-6])$/i.exec(s);
+    if (m) return 'ม.' + m[1];
     m = /^(?:อ|อ\.|อนุบาล(?:ปีที่)?|k)\.?([1-3])$/i.exec(s);
     if (m) return 'อ.' + m[1];
     return ENUMS.class_level.indexOf(s) >= 0 ? s : null;
@@ -292,7 +294,7 @@
     if (/^(https?:\/\/|data:image\/(png|jpe?g|gif|webp);)/i.test(clean(r.photo_url))) row.photo_url = clean(r.photo_url);
     if (clean(r.student_code)) row.student_code = clean(r.student_code);
     var cls = normalizeClass(r.class_level);
-    if (cls === null) errors.push('ชั้น "' + cleanKeep(r.class_level) + '" อ่านไม่ออก (ใช้ อ.1-อ.3 หรือ ป.1-ป.6)'); else if (cls) row.class_level = cls;
+    if (cls === null) errors.push('ชั้น "' + cleanKeep(r.class_level) + '" อ่านไม่ออก (ใช้ อ.1-อ.3, ป.1-ป.6 หรือ ม.1-ม.6)'); else if (cls) row.class_level = cls;
     var type = normalizeEnum(r.member_type, ENUMS.member_type, MEMBER_TYPE_SYN);
     if (type === null) errors.push('ประเภทต้องเป็น ' + ENUMS.member_type.join('/'));
     else row.member_type = type || (row.class_level ? 'นักเรียน' : '');
