@@ -61,6 +61,7 @@
   .countdown .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; color: var(--muted); font-size: 15px; }
 
   ul.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  ul.guides { margin: 0; padding-left: 22px; line-height: 2; }
   li.item { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
   li.item .stripe { width: 14px; flex: none; }
   li.item .body { padding: 8px 12px; flex: 1; min-width: 0; }
@@ -341,6 +342,17 @@
   </div>
 </section>
 <section class="reg" id="settingsView" hidden>
+  <div class="card" style="margin-bottom:14px">
+    <h2>📖 คู่มือ</h2>
+    <ul class="guides">
+      <li><a href="guides/user-guide.pdf" target="_blank" rel="noopener">คู่มือใช้งาน (ครูและยุวบรรณารักษ์)</a></li>
+      <li><a href="guides/quick-register.pdf" target="_blank" rel="noopener">วิธีลงทะเบียนหนังสือแบบเร็ว</a></li>
+      <li><a href="guides/admin-guide.pdf" target="_blank" rel="noopener">คู่มือติดตั้งระบบ (ผู้ดูแล)</a></li>
+      <li><a href="guides/pilot-checklist.pdf" target="_blank" rel="noopener">ใบเช็กลิสต์ทดสอบระบบ</a></li>
+      <li><a href="guides/import-template.xlsx" download>แม่แบบ Excel กรอกหนังสือและสมาชิก</a> <span class="hint">(กรอกแล้วบันทึกเป็น CSV UTF-8 ก่อนนำเข้า)</span></li>
+    </ul>
+    <div class="hint">คู่มือเปิดเป็น PDF ในแท็บใหม่ ต้องต่ออินเทอร์เน็ต</div>
+  </div>
   <div class="card">
     <div class="offline-note" id="setOff" hidden>ตอนนี้ออฟไลน์ — ดูค่าได้ แต่บันทึกต้องต่ออินเทอร์เน็ต</div>
     <div id="backendBox"></div>

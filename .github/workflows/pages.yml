@@ -34,6 +34,12 @@ jobs:
           mkdir _site/copy
           cp app/copy.html _site/copy/index.html
           if grep -q __CONTACT_EMAIL__ app/privacy.html; then echo "ใส่อีเมลติดต่อใน app/privacy.html ก่อน"; exit 1; fi
+          mkdir _site/guides
+          cp "docs/guides/คู่มือติดตั้งระบบห้องสมุด (ผู้ดูแล).pdf" _site/guides/admin-guide.pdf
+          cp "docs/guides/คู่มือใช้งานระบบห้องสมุด (ครู).pdf" _site/guides/user-guide.pdf
+          cp "docs/guides/วิธีลงทะเบียนหนังสือแบบเร็ว.pdf" _site/guides/quick-register.pdf
+          cp "docs/guides/ใบเช็กลิสต์ทดสอบระบบห้องสมุด.pdf" _site/guides/pilot-checklist.pdf
+          cp "docs/guides/แม่แบบกรอกหนังสือและสมาชิก.xlsx" _site/guides/import-template.xlsx
           mkdir _site/privacy
           cp app/privacy.html _site/privacy/index.html
           node scripts/build-backend-bundle.js _site/backend.json "$(git log -1 --format=%cs) ($(git rev-parse --short HEAD))"
